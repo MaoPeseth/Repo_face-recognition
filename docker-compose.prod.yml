@@ -1,0 +1,208 @@
+# Production Docker Compose for Face Recognition System
+# Deploy: docker-compose -f docker-compose.prod.yml up -d
+# Monitor: docker-compose -f docker-compose.prod.yml logs -f
+
+version: "3.9"
+
+services:
+  # ══════════════════════════════════════════════════════════════
+  # PostgreSQL Database
+  # ══════════════════════════════════════════════════════════════
+  postgres:
+    image: postgres:15-alpine
+    container_name: face_recognition_db_prod
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-face_recognition}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "-c shared_buffers=256MB -c effective_cache_size=1GB"
+
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+      - ./Face_recognition/Back\ end/migrations:/docker-entrypoint-initdb.d:ro
+
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-face_recognition}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      - face_recognition_network
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ══════════════════════════════════════════════════════════════
+  # Redis Stack (Vector Search with HNSW)
+  # ══════════════════════════════════════════════════════════════
+  redis:
+    image: redis/redis-stack-server:7.2-alpine
+    container_name: face_recognition_cache_prod
+    restart: always
+
+    command:
+      - "redis-server"
+      - "--maxmemory=512mb"
+      - "--maxmemory-policy=allkeys-lru"
+      - "--save=60=1000" # AOF persistence
+      - "--appendonly=yes"
+
+    volumes:
+      - redis_data_prod:/data
+
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      - face_recognition_network
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ══════════════════════════════════════════════════════════════
+  # Flask Backend API
+  # ══════════════════════════════════════════════════════════════
+  backend:
+    build:
+      context: ./Face_recognition/Back\ end
+      dockerfile: Dockerfile.cloud
+
+    container_name: face_recognition_api_prod
+    restart: always
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    environment:
+      # Flask Configuration
+      FLASK_ENV: production
+      FLASK_APP: app.py
+      SECRET_KEY: ${SECRET_KEY}
+
+      # Database (PostgreSQL)
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-face_recognition}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SQLALCHEMY_TRACK_MODIFICATIONS: "False"
+
+      # Cache (Redis)
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      # Face Recognition Settings
+      SIMILARITY_THRESHOLD: 0.40
+      LATE_GRACE_MINUTES: 15
+
+      # Security
+      SESSION_COOKIE_SECURE: "true"
+      SESSION_COOKIE_HTTPONLY: "true"
+      SESSION_COOKIE_SAMESITE: "Strict"
+
+      # Logging
+      GOOGLE_CLOUD_LOGGING: "false"
+      LOG_LEVEL: INFO
+
+    volumes:
+      - ./Face_recognition/Back\ end:/app
+      - /app/__pycache__
+
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    networks:
+      - face_recognition_network
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # ══════════════════════════════════════════════════════════════
+  # Nginx Reverse Proxy (HTTPS termination)
+  # ══════════════════════════════════════════════════════════════
+  nginx:
+    image: nginx:alpine
+    container_name: face_recognition_nginx_prod
+    restart: always
+
+    depends_on:
+      - backend
+
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro # SSL certificates
+      - ./Face_recognition/Front\ end:/usr/share/nginx/html:ro
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost/health",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    networks:
+      - face_recognition_network
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+networks:
+  face_recognition_network:
+    driver: bridge
+
+volumes:
+  postgres_data_prod:
+    driver: local
+  redis_data_prod:
+    driver: local

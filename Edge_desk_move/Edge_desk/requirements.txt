@@ -1,0 +1,32 @@
+# Edge Desktop App — Requirements
+# Python 3.10 or 3.11 recommended (PyQt6 + InsightFace tested on these)
+#
+# Install with:
+#   pip install -r requirements.txt
+
+# ── UI ────────────────────────────────────────────────────────────────────────
+PyQt6==6.7.0
+
+# ── Computer Vision ───────────────────────────────────────────────────────────
+opencv-python==4.10.0.84
+numpy==1.26.4
+
+# ── Face Recognition ──────────────────────────────────────────────────────────
+insightface==0.7.3
+onnxruntime==1.18.1          # CPU inference for InsightFace models
+
+# ── Spoof / Cheat Detection (YOLO) ───────────────────────────────────────────
+# Optional: only needed if YOLO_ENABLED=true in config.py
+# Remove this line to skip YOLO (saves ~600 MB)
+ultralytics==8.2.87
+
+# ── Redis (local Redis Stack for HNSW vector search) ─────────────────────────
+redis==5.0.8
+
+# ── HTTP (cloud API calls) ────────────────────────────────────────────────────
+requests==2.32.3
+
+# ── Face Registration mini-server (registration_api.py) ──────────────────────
+# Only needed if running the local registration endpoint
+Flask==2.3.0
+Werkzeug==2.3.8

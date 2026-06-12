@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+seth/
+myenv/
+*.egg-info/
+dist/
+build/
+
+# YOLO detection runs
+runs/
+
+# Generated files
+*.pdf
+generate_structure_pdf.py
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Redis
+dump.rdb
+
+# Logs
+*.log
+logs/
+
+# Frontend
+node_modules/
+npm-debug.log
+
+# Docker & Deployment
+docker-compose.override.yml
+.dockerignore
+postgres_data_prod/
+redis_data_prod/
+
+# SSL Certificates & Secrets
+ssl/
+certificates/
+*.pem
+*.key
+*.crt
+secrets/
+
+# Sensitive deployment files
+deploy-config.local.sh
+.ssh/
+*.pub
+
+# Temporary deployment
+deployment-temp/
+yarn-error.log
+
+# OS
+.DS_Store
+Thumbs.db

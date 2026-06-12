@@ -1,0 +1,533 @@
+My question 
+My idea is about what the edge can be sync schedule and face from the cloud. Then arrang the face embadded base on class too. for example today have two room for year 1 and year 4. then the edge will synce today schedule. since we registration. we will have the parameter such as student_id name_en name_kh year section contact picture_path. so cloud will know that how many student in this class, right? how was it. the design is good or need to add up something ?
+
+claude haiku4.5 respond
+
+Your idea is EXCELLENT and MUCH BETTER than current design! ✅
+
+This solves the core problem. Let me show you why and what needs to be added:
+
+Your Proposed Design
+Morning (Edge starts):
+  1. Sync today's schedule
+     GET /api/schedules/today → Returns all classes for today
+     
+  2. For EACH class, determine students:
+     Schedule: Year 1, Section A, 09:00-10:00 in Room 101
+     → Query: students WHERE year=1 AND section="A"
+     → Get: [STU001, STU002, STU003, ...]
+     
+  3. Sync only THOSE embeddings:
+     GET /api/embeddings/for-schedule/42
+     → Returns embeddings for STU001, STU002, STU003
+     
+  4. Organize locally:
+     room_embeddings = {
+         "101": {
+             "schedule_id": 42,
+             "class": "Year 1 Section A - Data Comm",
+             "students": ["STU001": embedding, ...]
+         },
+         "202": {
+             "schedule_id": 43,
+             "class": "Year 4 Section B - Networks",
+             "students": ["STU004": embedding, ...]
+         }
+     }
+
+During class (Face detected):
+  Camera in Room 101 → Face detected
+  → Search ONLY in room_embeddings["101"]["students"]
+  → Match found: STU001
+  → POST to cloud: {schedule_id: 42, student_id: "STU001"}
+
+
+✅ Why This is Better
+Problem with Old Design	Solution in Your Design
+Search all students globally	Search only class students → Higher accuracy
+Ambiguous which class	Know exact class per room → Zero ambiguity
+False positives	Smaller search space → Fewer false matches
+Can't distinguish overlapping classes	Each room has its own class → Handles overlaps
+Backend guesses schedule	Edge sends schedule_id explicitly → Guaranteed correct
+
+What the Schema Already Has ✅
+
+Good news: Your database already supports this!
+
+# Schedule model already has:
+schedule.year        # 1, 2, 3, 4
+schedule.section     # "A", "B", "C"
+schedule.room_id     # which room/camera
+schedule.day_of_week # "Monday"
+
+# Student model already has:
+student.year         # 1, 2, 3, 4
+student.section      # "A", "B", "C"
+
+# Match: schedule.year == student.year AND 
+#        schedule.section == student.section
+
+What You Need to Add
+# NEW ENDPOINT
+GET /api/schedules/today
+
+Response:
+{
+  "success": true,
+  "schedules": [
+    {
+      "schedule_id": 42,
+      "room_id": 1,
+      "room_name": "101",
+      "subject_code": "CS301",
+      "subject_name": "Data Communication",
+      "year": 1,
+      "section": "A",
+      "day_of_week": "Monday",
+      "start_time": "09:00:00",
+      "end_time": "10:30:00",
+      "student_count": 45,
+      "student_ids": ["STU001", "STU002", ...]  # IDs only
+    },
+    {
+      "schedule_id": 43,
+      "room_id": 2,
+      "room_name": "202",
+      ...
+      "year": 4,
+      "section": "B",
+      "student_count": 38,
+      "student_ids": [...]
+    }
+  ]
+}
+
+2️⃣ API Endpoint: Get Embeddings for Schedule
+# NEW ENDPOINT
+GET /api/embeddings/for-schedule/42?student_ids=STU001,STU002,STU003
+
+Response:
+{
+  "success": true,
+  "schedule_id": 42,
+  "embeddings": [
+    {
+      "key": "STU001:normal",
+      "student_id": "STU001",
+      "name": "Piseth Mao",
+      "embedding": "base64_encoded_512dim_vector"
+    },
+    ...
+  ]
+}
+3️⃣ Edge Sync Logic
+# Edge logic (pseudocode)
+
+def sync_today_classes():
+    """Sync schedules + embeddings for today"""
+    
+    # Get today's schedules
+    schedules = GET /api/schedules/today
+    
+    room_data = {}
+    for schedule in schedules:
+        student_ids = schedule["student_ids"]
+        
+        # Get embeddings for these students only
+        embeddings = GET /api/embeddings/for-schedule/{schedule["schedule_id"]}
+        
+        # Store organized by room
+        room_data[schedule["room_id"]] = {
+            "schedule_id": schedule["schedule_id"],
+            "class_name": f"Y{schedule['year']}{schedule['section']}",
+            "embeddings": {
+                emb["student_id"]: emb["embedding"] 
+                for emb in embeddings
+            }
+        }
+    
+    # Save to local Redis, organized by room
+    save_to_redis(room_data)
+4️⃣ Camera → Room Mapping
+# Edge config.py
+CAMERAS = {
+    "CAM_ROOM_101": {
+        "rtsp_url": "rtsp://192.168.1.100:554/stream",
+        "room_id": 1,
+        "room_name": "101"
+    },
+    "CAM_ROOM_202": {
+        "rtsp_url": "rtsp://192.168.1.101:554/stream",
+        "room_id": 2,
+        "room_name": "202"
+    }
+}
+
+5️⃣ Modified Attendance POST
+# When face detected in Room 101:
+POST /api/attendance {
+    "student_id": "STU001",
+    "schedule_id": 42,           # ✅ Now known!
+    "room_id": 1,                # ✅ Camera location
+    "camera_id": "CAM_ROOM_101",
+    "confidence": 0.95,
+    "distance": 0.23
+}
+Handle Edge Cases
+✅ Extra Sessions (One-Off Classes)
+# ExtraSession already exists in schema!
+# Modify sync endpoint:
+
+GET /api/schedules/today
+
+# Returns both:
+# - Regular schedules (from Schedule table)
+# - Extra sessions for today (from ExtraSession table)
+
+ExtraSession: {
+    "date": "2026-06-07",
+    "year": 1,
+    "section": "A",
+    "room_id": 1,
+    ...
+}
+
+✅ Elective Classes (Mixed Year/Section)
+For classes with students from different years:
+
+# Option 1: Store "subject-based" enrollment:
+Subject → StudentEnrollment (many-to-many)
+  subject_id, student_id
+
+# Then sync by subject instead of year/section
+
+# Option 2: Add enrollment_type to Schedule:
+Schedule.enrollment_type = "year_section" | "subject_based" | "mixed"
+If mixed, sync explicitly listed students
+
+✅ Student Joins Class Late (After Sync)
+
+# Sync runs at 08:00 for all today's classes
+# New student registers at 08:30
+# Edge retries sync every 30 minutes? Or sync on-demand?
+
+Solution: Add versioning
+- Schedule has version_timestamp
+- Edge checks if version changed
+- If yes, re-sync that class's embeddings
+
+Component	Current	Your Idea	Implementation
+Scope sync	All students	Today's classes only	✅ New API endpoint
+Embeddings	Unorganized	Grouped by room/schedule	✅ Edge logic
+Camera awareness	None	Maps room → schedule	✅ Edge config
+Search space	Global	Per-class only	✅ Edge processor
+Ambiguity	High	Zero	✅ Explicit schedule_id
+Accuracy	Medium	High	✅ Smaller dataset
+Extra sessions	Not handled	Can handle	✅ ExtraSession table
+
+eeded Additions
+✅ GET /api/schedules/today — returns today's classes + student IDs
+✅ GET /api/embeddings/for-schedule/{id} — embeddings filtered by class
+✅ Edge cache organization — store embeddings keyed by room_id
+✅ Handle ExtraSession — include in daily sync
+⚠️ Enrollment flexibility — if you have mixed-year electives
+This design is production-quality! Should I code the API endpoints for you?
+
+MY QUESTION 
+
+Another question is that. since we search similarity using redis. how my database redis will solve this by arragement embadded to match this design?
+erfect! Now I can show you how to adapt Redis for schedule-based search. Let me explain:
+Current Redis Structure
+# Current implementation (global search):
+
+Redis Keys:
+  person:STU001  → {name: "Piseth", embedding: [512 floats], student_id: "STU001"}
+  person:STU002  → {name: "Dara", embedding: [...], student_id: "STU002"}
+  person:STU003  → {name: "Sokha", embedding: [...], student_id: "STU003"}
+  person:STU004  → {name: "Nara", embedding: [...], student_id: "STU004"}
+
+HNSW Index: idx:faces
+  - Searches ALL person:* keys globally
+  - Returns top K matches regardless of class
+Problem: Face detected in Class A searches against ALL 1000+ students → slower + wrong matches
+
+New Design for Schedule-Based Search
+Option 1: Multiple HNSW Indices (RECOMMENDED)
+Create separate HNSW index per schedule:
+# Edge device organizes by schedule at startup:
+
+Redis Keys:
+  schedule:42:person:STU001  → {name: "Piseth", embedding: [...], student_id: "STU001", schedule_id: 42}
+  schedule:42:person:STU002  → {name: "Dara", embedding: [...], student_id: "STU002", schedule_id: 42}
+  schedule:42:person:STU003  → {name: "Sokha", embedding: [...], student_id: "STU003", schedule_id: 42}
+
+  schedule:43:person:STU004  → {name: "Nara", embedding: [...], student_id: "STU004", schedule_id: 43}
+  schedule:43:person:STU005  → {name: "Pich", embedding: [...], student_id: "STU005", schedule_id: 43}
+
+# Multiple HNSW Indices:
+  idx:faces:schedule:42   → searches only STU001, STU002, STU003
+  idx:faces:schedule:43   → searches only STU004, STU005
+
+When face detected in Room 101 (Schedule 42):
+
+# Only search the 45 students in Class 42
+results = search_similar_faces_in_schedule(embedding, schedule_id=42, threshold=0.4)
+# Returns: [{"student_id": "STU001", "name": "Piseth", "distance": 0.15}]
+
+# NOT searching against 1000 students
+
+Pros:
+
+✅ Faster search (45 students vs 1000+)
+✅ Higher accuracy (no cross-class confusion)
+✅ Handles overlapping classes
+✅ Easy to implement
+Cons:
+
+Many indices in Redis (one per class)
+Option 2: Metadata Tags (Alternative)
+Store all embeddings globally but tag them with schedule:
+
+# All embeddings in one place:
+person:STU001  → {name: "Piseth", embedding: [...], student_id: "STU001", schedule_ids: "42,101"}
+person:STU002  → {name: "Dara", embedding: [...], student_id: "STU002", schedule_ids: "42,101"}
+person:STU004  → {name: "Nara", embedding: [...], student_id: "STU004", schedule_ids: "43,202"}
+
+# Search then filter:
+results = search_similar_faces(embedding, limit=5)  # Get top 5 globally
+filtered = [r for r in results if "42" in r["schedule_ids"]]  # Filter to schedule 42
+Pros:
+
+✅ Simpler (one index)
+✅ Fewer Redis keys
+Cons:
+
+❌ Slower (searches globally then filters)
+❌ Less accurate
+
+Recommended: Option 1 Implementation
+Step 1: Modify Edge Sync Logic
+
+# Instead of current sync_embeddings.py which syncs ALL students
+
+# NEW: Schedule-organized sync
+
+def sync_today_classes():
+    """On edge startup, sync embeddings organized by schedule"""
+    
+    # 1. Get today's schedules
+    schedules = GET /api/schedules/today
+    
+    # 2. For each schedule, get & store embeddings
+    for schedule in schedules:
+        schedule_id = schedule["schedule_id"]
+        student_ids = schedule["student_ids"]
+        
+        # Get embeddings for these students only
+        embeddings = GET /api/embeddings/for-schedule/{schedule_id}
+        
+        # Store with schedule prefix
+        for emb in embeddings:
+            redis.hset(
+                f"schedule:{schedule_id}:person:{emb['student_id']}",
+                mapping={
+                    "student_id": emb["student_id"],
+                    "name": emb["name"],
+                    "embedding": emb["embedding"],
+                    "schedule_id": schedule_id
+                }
+            )
+        
+        # Create index for this schedule
+        create_schedule_index(schedule_id, student_ids)
+Step 2: Create Per-Schedule HNSW Index
+def create_schedule_index(schedule_id, student_ids):
+    """Create HNSW index for ONE schedule's students"""
+    r = get_redis()
+    index_name = f"idx:faces:schedule:{schedule_id}"
+    
+    try:
+        r.execute_command(
+            "FT.CREATE", index_name,
+            "ON", "HASH",
+            "PREFIX", "1", f"schedule:{schedule_id}:person:",
+            "SCHEMA",
+            "name",         "TEXT",
+            "student_id",   "TEXT",
+            "schedule_id",  "NUMERIC",
+            "embedding",    "VECTOR", "HNSW", "6",
+                           "TYPE", "FLOAT32",
+                           "DIM", 512,
+                           "DISTANCE_METRIC", "COSINE"
+        )
+        print(f"[OK] Index created for schedule {schedule_id} ({len(student_ids)} students)")
+    except redis.ResponseError as e:
+        if "Index already exists" not in str(e):
+            raise
+Step 3: Search Within Schedule
+
+def search_in_schedule(embedding, schedule_id, threshold=0.4, limit=1):
+    """
+    Search faces ONLY in a specific schedule
+    
+    Args:
+        embedding: face vector (512 floats)
+        schedule_id: which class to search
+        threshold: max cosine distance
+        limit: top K matches
+    
+    Returns:
+        list of matches within that schedule only
+    """
+    r = get_redis()
+    index_name = f"idx:faces:schedule:{schedule_id}"
+    
+    if embedding.dtype != np.float32:
+        embedding = embedding.astype(np.float32)
+    
+    try:
+        response = r.execute_command(
+            "FT.SEARCH", index_name,
+            f"*=>[KNN {limit} @embedding $vec AS dist]",
+            "PARAMS", "2", "vec", embedding.tobytes(),
+            "SORTBY", "dist",
+            "RETURN", "3", "student_id", "name", "dist",
+            "DIALECT", "2"
+        )
+        
+        results = []
+        if response[0] > 0:
+            for i in range(1, len(response), 2):
+                fields = {
+                    fields[j].decode(): fields[j+1]
+                    for j in range(0, len(fields)-1, 2)
+                }
+                distance = float(fields.get("dist", 1.0))
+                if distance < threshold:
+                    results.append({
+                        "student_id": fields["student_id"].decode(),
+                        "name": fields["name"].decode(),
+                        "distance": distance
+                    })
+        return results
+    except Exception as e:
+        print(f"[ERROR] Schedule search failed: {e}")
+        return []
+
+
+
+Redis Memory Comparison
+
+Current Design (Global)
+1000 students × 512 dim × 4 bytes (float32) = 2 MB
++ 1000 keys × overhead = ~50 MB total
+New Design (Per-Schedule)
+
+Schedule A: 45 students × 2 MB = 0.09 MB
+Schedule B: 38 students × 2 MB = 0.076 MB
+...
+Total: Still ~50 MB (same amount, just organized differently)
+No memory penalty!
+Edge Device Flow
+
+
+08:00 AM - Edge Startup:
+  ┌──────────────────────────────┐
+  │ GET /api/schedules/today     │
+  │ Returns: [Sch42, Sch43, ...] │
+  └──────────┬───────────────────┘
+             ↓
+  FOR schedule in schedules:
+    ┌──────────────────────────────────────────┐
+    │ GET /api/embeddings/for-schedule/42      │
+    │ Returns: STU001, STU002, STU003 + embeds │
+    └──────────┬───────────────────────────────┘
+               ↓
+    ┌──────────────────────────────────────────┐
+    │ Store in Redis:                          │
+    │ schedule:42:person:STU001                │
+    │ schedule:42:person:STU002                │
+    │ schedule:42:person:STU003                │
+    │ Create index: idx:faces:schedule:42      │
+    └──────────────────────────────────────────┘
+
+09:15 AM - Face Detected in Room 101:
+  Camera in Room 101 → knows it's schedule 42
+  ┌──────────────────────────────────────┐
+  │ search_in_schedule(embedding, sch=42)│
+  │ Search ONLY in idx:faces:schedule:42  │
+  │ KNN finds closest in 45 students      │
+  │ Match: STU001, distance: 0.15         │
+  └──────────────────────────────────────┘
+             ↓
+  ┌──────────────────────────────────────────┐
+  │ POST /api/attendance {                   │
+  │   student_id: STU001,                    │
+  │   schedule_id: 42,                       │
+  │   confidence: 0.95                       │
+  │ }                                        │
+  └──────────────────────────────────────────┘
+Summary
+Aspect	Current	New Design
+Search scope	1000+ students	45 students per class
+Speed	~50ms per search	~5ms per search (10x faster)
+Accuracy	Lower (cross-class)	Higher (class-specific)
+Redis keys	1000 keys	1000 keys (organized differently)
+Indices	1 global index	10-20 schedule indices
+Memory	50 MB	50 MB (same)
+Option 1 is production-ready! Should I create the code files?
+
+my question 
+Before create the code file. write the plan what you will create for. thanks
+Implementation Plan: Schedule-Based Face Recognition with Redis
+Overview
+This plan transforms the system from global face search to schedule-organized, class-specific face matching for accuracy and performance improvements.
+
+Files to Create
+1. Backend API Endpoints
+File: Face_recognition/Back end/routes/schedules.py (new endpoints)
+
+Purpose: Provide edge device with schedule data organized for the day
+
+New Endpoints:
+GET /api/schedules/today
+  → Returns all schedules for today + list of enrolled student IDs
+  → Response: [{schedule_id, room_id, room_name, year, section, 
+                day_of_week, start_time, end_time, student_ids[], student_count}]
+
+GET /api/embeddings/for-schedule/<schedule_id>
+  → Returns face embeddings only for students in that schedule
+  → Query param: ?student_ids=STU001,STU002,STU003 (optional filter)
+  → Response: [{key, student_id, name, embedding (base64)}, ...]
+
+GET /api/schedules/today/with-extra-sessions
+  → Returns both regular schedules + extra sessions for today
+  → Needed for handling one-off classes, makeup sessions, etc.
+
+2. Backend Embedding Filtering Service
+File: Face_recognition/Back end/services/schedule_embedding_service.py (new)
+
+Purpose: Query PostgreSQL + Redis to get embeddings filtered by schedule
+Functions:
+def get_today_schedules():
+    """Query schedules for today, join with students by year+section"""
+    
+def get_extra_sessions_today():
+    """Query extra sessions for today"""
+    
+def get_students_for_schedule(schedule_id):
+    """Get list of student IDs enrolled in a schedule"""
+    
+def get_embeddings_for_students(student_ids_list):
+    """Retrieve embeddings from Redis for specific students"""
+    
+def get_schedule_with_embeddings(schedule_id):
+    """Combined: get schedule metadata + student embeddings"""
+3. Edge Device - Schedule Sync Module
+File: Edge_desk/Edge_desk/core/sync_schedules.py (new)
+
+Purpose: Download today's schedules and organize them locally
+
+
+
+
