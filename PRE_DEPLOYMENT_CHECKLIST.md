@@ -333,4 +333,86 @@ bash deploy-ssh.sh ubuntu YOUR_VM_IP https://github.com/yourusername/face-recogn
 - GCP Support: https://cloud.google.com/support
 - Docker Issues: https://forums.docker.com
 - PostgreSQL Help: https://www.postgresql.org/support
+
+
 - Nginx Help: https://nginx.org/en/support.html
+
+
+
+duckdns.org
+ noip.com
+
+
+
+Anti-Spoofing System
+Purpose
+The anti-spoofing module prevents students from cheating the attendance system by holding up a printed photograph or showing a face on a phone or laptop screen in front of the camera instead of their real face.
+
+How It Works — Step by Step
+1. YOLO runs every N frames (not every frame)
+
+Running a deep learning model on every frame is expensive. To save CPU, YOLO only runs once every YOLO_EVERY_N cycles (default = 3). The result is cached and reused for the frames in between:
+
+
+if infer_count % cfg.YOLO_EVERY_N == 0:
+    raw = ModelHub.get_yolo(frame)
+    cached_cheat = [d for d in raw if ...]
+2. YOLO detects printed/screen faces
+
+The YOLO model (best.pt) was trained specifically to detect fake face presentations — printed photos held up to the camera, or faces displayed on a phone or laptop screen. It outputs bounding boxes around detected spoofing objects.
+
+3. Large objects are filtered out (40% rule)
+
+If the detected object covers more than 40% of the entire frame area, it is ignored. This prevents false positives from large objects like a poster on a wall behind the student:
+
+
+cached_cheat = [
+    d for d in raw
+    if (box_area / frame_area) < 0.40
+]
+4. Cheating regions are blurred + labelled red
+
+For every detected spoofing object, the system:
+
+Applies a Gaussian blur (31×31 kernel) over that region on the display frame
+Draws a red bounding box around it
+Labels it "CHEAT" in red text
+
+draw[y1:y2, x1:x2] = cv2.blur(roi, (31, 31))
+cv2.rectangle(draw, (x1,y1), (x2,y2), _RED, 2)
+cv2.putText(draw, "CHEAT", ...)
+5. Face matching is blocked for overlapping faces
+
+If InsightFace detects a real-looking face that overlaps with a YOLO-detected spoofing region by more than 30%, that face is immediately skipped — no identity search, no attendance mark:
+
+
+def _box_overlap(face, cheat) -> bool:
+    # Returns True if intersection > 30% of face area
+    inter / face_area > 0.30
+
+if any(_box_overlap(fbox, f) for f in forbidden):
+    # blur and skip — no attendance marked
+    continue
+6. Only real faces proceed to recognition
+
+Faces that pass the anti-spoofing check are then sent to InsightFace for identity matching against the Redis vector index for the active class schedule.
+
+Summary Flow
+
+Camera frame
+    │
+    ├─→ YOLO (every 3 frames) ──→ detect printed/screen faces
+    │        │
+    │        └─→ blur region + red "CHEAT" label on display
+    │
+    └─→ InsightFace (every frame) ──→ detect real faces
+             │
+             ├─→ overlaps YOLO box? ──→ SKIP (blocked)
+             │
+             └─→ no overlap? ──→ match identity → mark attendance
+Configuration (adjustable via environment variables)
+Variable	Default	Meaning
+YOLO_ENABLED	true	Enable/disable anti-spoofing
+YOLO_CONF	0.30	Minimum confidence for YOLO detection
+YOLO_EVERY_N	3	Run YOLO every N inference cycles
+YOLO_MODEL_PATH	best.pt	Path to the trained YOLO weights

@@ -8,7 +8,7 @@ Edit these values before running.
 import os
 
 # ── Cloud server ──────────────────────────────────────────────────────────────
-CLOUD_URL     = os.getenv("CLOUD_URL",     "http://127.0.0.1:5000/")
+CLOUD_URL     = os.getenv("CLOUD_URL",     "https://facetrack-teed.duckdns.org")
 CLOUD_TIMEOUT = int(os.getenv("CLOUD_TIMEOUT", "10"))
 
 # ── Camera ───────────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ SAMPLES_PER_STEP    = 5      # frames captured per pose
 FRAME_INTERVAL_MS   = 800    # ms between frames in same pose
 FACE_DET_SIZE       = (320, 320)
 FACE_CTX_ID         = -1     # -1 = CPU
-FACE_DET_SCORE      = 0.65   # minimum detection confidence
+FACE_DET_SCORE      = 0.50   # minimum detection confidence
 
 # ── Local storage ─────────────────────────────────────────────────────────────
 DB_PATH       = os.path.join(os.path.dirname(__file__), "registration.db")

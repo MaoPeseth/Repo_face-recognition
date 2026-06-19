@@ -1,0 +1,6 @@
+timestamp,scenario,event,camera_id,student_id,det_score,cosine_distance,frames_counted,ttfa_sec,notes
+2026-06-16 13:42:46,S3_lightA_fluorescent,FIRST_SEEN,0,TEE001,0.841,0.2922,,,
+2026-06-16 13:42:54,S3_lightA_fluorescent,MARK,0,TEE001,0.820,0.2536,100,7.27,
+2026-06-16 13:42:56,S3_lightA_fluorescent,UNKNOWN,0,unknown,0.787,0.4592,,,
+2026-06-16 13:42:56,S3_lightA_fluorescent,UNKNOWN,0,unknown,0.733,0.5415,,,
+2026-06-16 13:42:56,S3_lightA_fluorescent,UNKNOWN,0,unknown,0.655,0.5691,,,

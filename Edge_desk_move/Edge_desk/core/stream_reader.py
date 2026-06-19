@@ -43,10 +43,8 @@ class StreamReader(threading.Thread):
                 _NETWORK_PROTOCOLS = ("rtsp://", "rtsps://", "rtmp://", "udp://", "http://", "https://", "rtp://")
                 if isinstance(src, str) and src.lower().startswith(_NETWORK_PROTOCOLS):
                     flags = cv2.CAP_FFMPEG   # network streams need FFmpeg
-                elif sys.platform == "win32":
-                    flags = cv2.CAP_DSHOW    # local camera on Windows
                 else:
-                    flags = cv2.CAP_ANY
+                    flags = cv2.CAP_ANY      # let OS pick best backend (MSMF on Windows)
                 cap = cv2.VideoCapture(src, flags)
                 if not cap.isOpened():
                     time.sleep(3)

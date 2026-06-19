@@ -6,6 +6,7 @@ Emits frame_ready for display and attendance_marked for the log panel.
 """
 
 import time
+from datetime import datetime
 
 import cv2
 import numpy as np
@@ -13,6 +14,11 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtGui import QImage
 
 import config as cfg
+import core.test_logger as tlog
+
+if cfg.TEST_MODE:
+    log_path = f"{cfg.TEST_LOG_DIR}/test_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    tlog.init(log_path)
 from core.models import ModelHub
 from core.stream_reader import StreamReader
 from core.cooldown import CooldownTracker
@@ -86,11 +92,12 @@ class CameraWorker(QThread):
 
         matcher = ScheduleFaceMatcher()
 
-        recog_counter:    dict[str, int] = {}
-        marked_students:  set[str]       = set()
-        cached_cheat:     list           = []
+        recog_counter:    dict[str, int]   = {}
+        marked_students:  set[str]         = set()
+        first_seen:       dict[str, float] = {}  # student_id → time of first detection
+        cached_cheat:     list             = []
         infer_count       = 0
-        current_schedule_id: int | None  = None
+        current_schedule_id: int | None    = None
 
         while not self._stop:
             frame = reader.get_frame()
@@ -124,8 +131,12 @@ class CameraWorker(QThread):
                 raw = ModelHub.get_yolo(frame)
                 cached_cheat = [
                     d for d in raw
-                    if ((d["bbox"][2] - d["bbox"][0]) * (d["bbox"][3] - d["bbox"][1])) / frame_area < 0.40
+                    if ((d["bbox"][2] - d["bbox"][0]) * (d["bbox"][3] - d["bbox"][1])) / frame_area < 0.80
                 ]
+                if cfg.TEST_MODE and cached_cheat:
+                    for d in cached_cheat:
+                        tlog.log("SPOOF", cam_id, student_id="spoof",
+                                 notes=f"conf={d.get('conf', 0):.2f}")
 
             forbidden = [d["bbox"] for d in cached_cheat]
 
@@ -159,7 +170,7 @@ class CameraWorker(QThread):
                     emb  = face.normed_embedding.astype(np.float32)
                     fbox = (bbox[0], bbox[1], bbox[2], bbox[3])
 
-                    if face.det_score < 0.85:
+                    if face.det_score < cfg.DET_THRESH:
                         continue
 
                     if any(_box_overlap(fbox, f) for f in forbidden):
@@ -180,6 +191,13 @@ class CameraWorker(QThread):
                     match = matcher.search_face_in_schedule(emb, schedule_id)
 
                     if match is None:
+                        if cfg.TEST_MODE:
+                            best = matcher._indices.search_in_schedule(
+                                emb, schedule_id, threshold=1.0, limit=1)
+                            best_dist = best[0]["distance"] if best else 0.0
+                            tlog.log("UNKNOWN", cam_id, student_id="unknown",
+                                     det_score=float(face.det_score),
+                                     cosine_distance=best_dist)
                         cv2.rectangle(draw, (bbox[0], bbox[1]), (bbox[2], bbox[3]), _CYAN, 2)
                         cv2.putText(draw, "Unknown", (bbox[0], bbox[1] - 8),
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, _CYAN, 2)
@@ -221,11 +239,24 @@ class CameraWorker(QThread):
                     recog_counter[sid] = recog_counter.get(sid, 0) + 1
                     count = recog_counter[sid]
 
+                    if cfg.TEST_MODE and count == 1:
+                        first_seen[sid] = time.time()
+                        tlog.log("FIRST_SEEN", cam_id, student_id=sid,
+                                 det_score=float(face.det_score),
+                                 cosine_distance=float(match["distance"]))
+
                     if count >= cfg.REQUIRED_FRAMES:
+                        ttfa = time.time() - first_seen.pop(sid, time.time())
                         self._post.post_attendance(sid, schedule_id)
                         self._cd.mark(sid)
                         marked_students.add(sid)
                         recog_counter.pop(sid, None)
+                        if cfg.TEST_MODE:
+                            tlog.log("MARK", cam_id, student_id=sid,
+                                     det_score=float(face.det_score),
+                                     cosine_distance=float(match["distance"]),
+                                     frames_counted=cfg.REQUIRED_FRAMES,
+                                     ttfa_sec=ttfa)
 
                         self.attendance_marked.emit({
                             "student_id":  sid,

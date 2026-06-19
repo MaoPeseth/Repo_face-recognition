@@ -1,0 +1,6 @@
+timestamp,scenario,event,camera_id,student_id,det_score,cosine_distance,frames_counted,ttfa_sec,notes
+2026-06-16 13:23:43,S2_up20,FIRST_SEEN,0,TEE001,0.881,0.2671,,,
+2026-06-16 13:23:50,S2_up20,MARK,0,TEE001,0.827,0.2853,100,6.46,
+2026-06-16 13:23:51,S2_up20,UNKNOWN,0,unknown,0.825,0.4032,,,
+2026-06-16 13:23:51,S2_up20,UNKNOWN,0,unknown,0.658,0.7427,,,
+2026-06-16 13:23:51,S2_up20,UNKNOWN,0,unknown,0.658,0.7427,,,

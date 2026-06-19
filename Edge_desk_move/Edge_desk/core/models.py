@@ -69,7 +69,7 @@ class ModelHub:
             return []
         with cls._lock:
             try:
-                results = cls.yolo_model.predict(frame, conf=cfg.YOLO_CONF, verbose=False)
+                results = cls.yolo_model.predict(frame, conf=cfg.YOLO_CONF, iou=cfg.YOLO_IOU, imgsz=cfg.YOLO_IMGSZ, verbose=False)
                 dets = []
                 for r in results:
                     for box in r.boxes:

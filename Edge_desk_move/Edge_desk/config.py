@@ -7,7 +7,7 @@ Override any value with an environment variable.
 import os
 
 # ── Flask Server ───────────────────────────────────────────────────────────────
-FLASK_BASE_URL = os.getenv("FLASK_BASE_URL", "http://127.0.0.1:5000")
+FLASK_BASE_URL = os.getenv("FLASK_BASE_URL", "https://facetrack-teed.duckdns.org")
 API_KEY        = os.getenv("API_KEY", "")
 
 # ── Schedule ───────────────────────────────────────────────────────────────────
@@ -25,14 +25,14 @@ CAMERAS = {
     "CAM_ROOM_001": {
         "id": 0,
         "name": "Room 001",
-        "room_id": 1,  # Maps to Room.id in database
+        "room_id": 2,  # Maps to Room.id in database
         "location": "Building A, Floor 1",
         "source": os.getenv("CAM0", "0")
     },
     "CAM_ROOM_206": {
         "id": 1,
         "name": "Room 206",
-        "room_id": 2,
+        "room_id": 1,
         "location": "Building B, Floor 2",
         "source": os.getenv("CAM1", "rtsp://10.4.70.84:8554/cam")
     },
@@ -54,10 +54,10 @@ CAMERAS = {
 
 # ── InsightFace ────────────────────────────────────────────────────────────────
 INSIGHTFACE_MODEL    = os.getenv("INSIGHTFACE_MODEL", "buffalo_sc")
-_det                 = os.getenv("DET_SIZE", "640")
+_det                 = os.getenv("DET_SIZE", "320")
 DET_SIZE             = (int(_det), int(_det))
-DET_THRESH           = float(os.getenv("DET_THRESH", "0.80"))
-SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.40"))
+DET_THRESH           = float(os.getenv("DET_THRESH", "0.50"))
+SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.70"))
 
 # ── Attendance ─────────────────────────────────────────────────────────────────
 # FAST_MODE: True = mark immediately on match (like test code)
@@ -71,12 +71,20 @@ COOLDOWN_MINUTES = int(os.getenv("COOLDOWN_MINUTES", "10"))
 # ── YOLO Spoof Detection ───────────────────────────────────────────────────────
 YOLO_MODEL_PATH = os.getenv(
     "YOLO_MODEL_PATH",
-    os.path.join(os.path.dirname(__file__), "yolo26n.pt"),
+    r"D:\Project_PP\Y4\Detect_object_for_printed_image_and_screen\Detect_object_for_printed_image_and_screen\weights\best_openvino_model",
 )
 YOLO_ENABLED = os.getenv("YOLO_ENABLED", "true").lower() == "true"
-YOLO_CONF    = float(os.getenv("YOLO_CONF", "0.30"))
+YOLO_CONF    = float(os.getenv("YOLO_CONF",  "0.4"))
+YOLO_IOU     = float(os.getenv("YOLO_IOU",   "0.70"))
+YOLO_IMGSZ   = int(os.getenv("YOLO_IMGSZ",   "416"))
 # Run YOLO every N inference cycles to save CPU.
-YOLO_EVERY_N = int(os.getenv("YOLO_EVERY_N", "3"))
+YOLO_EVERY_N = int(os.getenv("YOLO_EVERY_N", "1"))
+
+# ── Test / Evaluation Mode ─────────────────────────────────────────────────────
+# Set TEST_MODE=true to write a CSV log of every recognition event.
+# Set TEST_SCENARIO env var to label which scenario is running (e.g. "S1_1.5m").
+TEST_MODE    = os.getenv("TEST_MODE", "true").lower() == "true"
+TEST_LOG_DIR = os.getenv("TEST_LOG_DIR", os.path.join(os.path.dirname(__file__), "test_results"))
 
 # ── Schedule Synchronization (NEW) ─────────────────────────────────────────────
 # How often to resync schedules from cloud (in seconds)

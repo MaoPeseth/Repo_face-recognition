@@ -1,0 +1,9 @@
+timestamp,scenario,event,camera_id,student_id,det_score,cosine_distance,frames_counted,ttfa_sec,notes
+2026-06-16 13:54:58,S4_glasses,FIRST_SEEN,0,TEE001,0.858,0.3191,,,
+2026-06-16 13:55:03,S4_glasses,UNKNOWN,0,unknown,0.844,0.4027,,,
+2026-06-16 13:55:03,S4_glasses,UNKNOWN,0,unknown,0.808,0.4058,,,
+2026-06-16 13:55:06,S4_glasses,MARK,0,TEE001,0.813,0.3355,100,7.51,
+2026-06-16 13:55:07,S4_glasses,UNKNOWN,0,unknown,0.817,0.4306,,,
+2026-06-16 13:55:07,S4_glasses,UNKNOWN,0,unknown,0.830,0.4563,,,
+2026-06-16 13:55:07,S4_glasses,UNKNOWN,0,unknown,0.802,0.6096,,,
+2026-06-16 13:55:07,S4_glasses,UNKNOWN,0,unknown,0.740,0.7601,,,
