@@ -32,6 +32,7 @@ generate_structure_pdf.py
 .env
 .env.local
 .env.*.local
+.env file
 
 # Database
 *.db

@@ -1,0 +1,44 @@
+# Cloud-Only Requirements (NO face recognition models)
+# This is the backend Flask API running on Google Cloud
+# Face recognition runs ONLY on the edge (local classroom PC)
+
+# Core Flask Framework
+Flask==2.3.0
+Werkzeug==2.3.8
+Flask-SQLAlchemy==3.1.1
+Flask-Cors==4.0.0
+Flask-JWT-Extended==4.4.0
+Flask-Migrate==4.0.4
+Flask-Login==0.6.3
+
+# Database (PostgreSQL via Cloud SQL)
+psycopg2-binary==2.9.6
+SQLAlchemy==2.0.36
+alembic==1.13.0
+
+# Cache (Redis via Cloud Memorystore)
+redis==5.0.1
+
+# Image Processing (profile photos only)
+Pillow==10.3.0
+numpy==1.24.3
+
+# Production Server (Gunicorn for Cloud Run/App Engine)
+gunicorn==21.2.0
+google-cloud-logging==3.5.0
+
+# Authentication & Security
+bcrypt==4.1.2
+PyJWT==2.8.0
+
+# Scheduler (background tasks)
+APScheduler==3.10.4
+
+# Utilities
+python-dotenv==1.0.0
+requests==2.31.0
+openpyxl==3.1.2
+
+# Cloud integrations
+google-cloud-secret-manager==2.16.0
+google-cloud-storage==2.10.0

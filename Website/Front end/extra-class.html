@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Extra / Override Class — FaceTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:#080c14; --surface:#0d1422; --surface2:#121929; --surface3:#172135;
+      --border:#1e2d47; --border2:#243454;
+      --accent:#00d4ff; --accent-dim:rgba(0,212,255,.10);
+      --green:#00e676; --green-dim:rgba(0,230,118,.10);
+      --yellow:#ffd740; --yellow-dim:rgba(255,215,64,.10);
+      --red:#ff5252; --red-dim:rgba(255,82,82,.10);
+      --text:#e8f0fe; --text2:#8ba3c7; --text3:#4d6a8f;
+      --font:'Outfit',sans-serif; --mono:'JetBrains Mono',monospace; --r:12px;
+    }
+    
+    [data-theme="light"] {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f6f8fa;
+      --surface3:   #eaecef;
+      --border:     #d0d7de;
+      --border2:    #b0b7c0;
+      --text:       #1a1a2e;
+      --text2:      #424a54;
+      --text3:      #656d76;
+      --accent:     #0969da;
+      --accent-dim: rgba(9,105,218,.10);
+      --accent-glow:rgba(9,105,218,.20);
+      --green-dim:  rgba(0,150,80,.12);
+      --yellow-dim: rgba(180,120,0,.12);
+      --red-dim:    rgba(185,40,40,.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100%}
+
+    /* ── TOP BAR ── */
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--border);
+      position:sticky;top:0;z-index:50;gap:12px;flex-wrap:wrap;
+    }
+    .topbar-left{display:flex;align-items:center;gap:14px}
+    .logo{font-size:16px;font-weight:700}
+    .logo span{color:var(--accent)}
+    .page-title{font-size:14px;color:var(--text2);font-weight:500}
+    .back-btn{
+      display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;
+      background:var(--surface2);border:1px solid var(--border);
+      color:var(--text2);font-family:var(--font);font-size:12px;font-weight:500;
+      cursor:pointer;text-decoration:none;transition:all .15s;
+    }
+    .back-btn:hover{border-color:var(--border2);color:var(--text)}
+
+    /* ── DATE PICKER BAR ── */
+    .date-bar{
+      display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+      padding:18px 28px;background:var(--surface);border-bottom:1px solid var(--border);
+    }
+    .date-bar label{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+    .date-bar input[type=date]{
+      background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+      color:var(--text);font-family:var(--font);font-size:13px;
+      padding:8px 12px;outline:none;transition:border-color .2s;
+      color-scheme:dark;
+    }
+    .date-bar input[type=date]:focus{border-color:var(--accent)}
+    .day-chip{
+      background:var(--accent-dim);border:1px solid rgba(0,212,255,.25);border-radius:20px;
+      padding:5px 14px;font-family:var(--mono);font-size:12px;color:var(--accent);
+    }
+
+    /* ── LAYOUT ── */
+    .content{
+      display:grid;grid-template-columns:1fr 1fr;
+      gap:24px;padding:28px;max-width:1200px;margin:0 auto;
+    }
+    @media(max-width:900px){.content{grid-template-columns:1fr}}
+    @media(max-width:640px){.content{padding:16px}.date-bar{padding:14px 16px}}
+
+    /* ── PANELS ── */
+    .panel-title{
+      font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+      color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:8px;
+    }
+    .panel-title::after{content:'';height:1px;flex:1;background:var(--border)}
+
+    /* ── SCHEDULE TABLE (read-only) ── */
+    .schedule-list{display:flex;flex-direction:column;gap:8px}
+    .sched-item{
+      background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:14px 16px;display:flex;gap:14px;align-items:flex-start;
+    }
+    .sched-time{
+      font-family:var(--mono);font-size:11px;color:var(--text3);
+      white-space:nowrap;padding-top:2px;min-width:80px;
+    }
+    .sched-body{flex:1;min-width:0}
+    .sched-room{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+    .sched-subject{font-size:12px;color:var(--text2);margin-bottom:4px}
+    .sched-class{font-family:var(--mono);font-size:10px;color:var(--text3)}
+    .badge{
+      display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;
+      font-family:var(--mono);font-size:10px;font-weight:500;white-space:nowrap;
+    }
+    .badge-blue{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,212,255,.2)}
+    .badge-yellow{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(255,215,64,.2)}
+    .badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+
+    .empty-sched{
+      background:var(--surface);border:1px dashed var(--border);border-radius:10px;
+      padding:32px;text-align:center;color:var(--text3);font-size:13px;
+    }
+
+    /* ── BOOKING FORM ── */
+    .form-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+      padding:22px;margin-bottom:20px;
+    }
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+    .field label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+    .field input,.field select,.field textarea{
+      background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+      color:var(--text);font-family:var(--font);font-size:13px;
+      padding:9px 12px;outline:none;transition:border-color .2s;
+      -webkit-appearance:none;appearance:none;
+    }
+    .field textarea{resize:vertical;min-height:64px}
+    .field input::placeholder,.field textarea::placeholder{color:var(--text3)}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+    .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234d6a8f' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+    .field select option{background:var(--surface2)}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    .btn{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:10px 22px;border-radius:8px;border:none;
+      font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
+    }
+    .btn-primary{background:var(--red);color:#fff;width:100%;justify-content:center}
+    .btn-primary:hover{background:#e04040}
+    .btn-danger{background:var(--red-dim);border:1px solid rgba(255,82,82,.25);color:var(--red)}
+    .btn-danger:hover{background:rgba(255,82,82,.2)}
+    .btn-sm{padding:4px 10px;font-size:11px}
+
+    /* ── BOOKED SESSIONS LIST ── */
+    .booked-item{
+      background:var(--surface);border:1px solid rgba(255,82,82,.2);border-radius:10px;
+      padding:14px 16px;display:flex;gap:14px;align-items:flex-start;margin-bottom:8px;
+      position:relative;
+    }
+    .booked-item::before{
+      content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+      background:var(--red);border-radius:10px 0 0 10px;
+    }
+    .booked-delete{position:absolute;top:10px;right:10px}
+
+    /* ── TOAST ── */
+    .toast{
+      position:fixed;bottom:24px;right:24px;
+      background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:12px 18px;font-size:13px;
+      box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:999;
+      transform:translateY(12px);opacity:0;transition:all .3s ease;pointer-events:none;
+    }
+    .toast.show{transform:translateY(0);opacity:1}
+    .toast.success{border-color:rgba(0,230,118,.3);color:var(--green)}
+    .toast.error{border-color:rgba(255,82,82,.3);color:var(--red)}
+    .topbar-right{display:flex;align-items:center;gap:10px}
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Face<span>Track</span></div>
+    <div class="page-title">/ Extra &amp; Override Classes</div>
+  </div>
+  <a class="back-btn" href="dashboard.html">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    Dashboard
+  </a>
+  <div class="topbar-right">
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- DATE PICKER BAR -->
+<div class="date-bar">
+  <label>Select Date</label>
+  <input type="date" id="datePicker" onchange="onDateChange()"/>
+  <div class="day-chip" id="dayChip">—</div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+
+  <!-- LEFT: Regular schedule for this day (read-only reference) -->
+  <div>
+    <div class="panel-title">Regular Schedule This Day</div>
+    <div id="regularList">
+      <div class="empty-sched">Pick a date above to see the regular timetable.</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Book an extra session + list existing bookings -->
+  <div>
+    <div class="panel-title">Book Extra / Override Class</div>
+
+    <div class="form-card">
+      <div class="field">
+        <label>Room</label>
+        <select id="f_room"><option value="">Select room…</option></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" id="f_start" value="07:00"/>
+        </div>
+        <div class="field">
+          <label>End Time</label>
+          <input type="time" id="f_end" value="09:00"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Subject (optional)</label>
+        <select id="f_subject"><option value="">— no subject —</option></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Year (optional)</label>
+          <select id="f_year">
+            <option value="">—</option>
+            <option value="1">Year 1</option><option value="2">Year 2</option>
+            <option value="3">Year 3</option><option value="4">Year 4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Section (optional)</label>
+          <select id="f_section">
+            <option value="">—</option>
+            <option>A</option><option>B</option><option>C</option>
+            <option>D</option><option>E</option><option>F</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Note / Reason</label>
+        <textarea id="f_note" placeholder="e.g. Make-up class, extra tutorial, room swap…"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="bookSession()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Book This Session
+      </button>
+    </div>
+
+    <div class="panel-title" style="margin-top:8px">Already Booked for This Date</div>
+    <div id="bookedList">
+      <div class="empty-sched">No extra sessions booked yet.</div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let selectedDate = '';
+
+// ── Init ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Default to today
+  const today = new Date();
+  const iso   = today.toISOString().slice(0, 10);
+  document.getElementById('datePicker').value = iso;
+  selectedDate = iso;
+  updateDayChip(today);
+
+  loadRooms();
+  loadSubjects();
+  loadRegularSchedule();
+  loadBookedSessions();
+});
+
+function onDateChange() {
+  selectedDate = document.getElementById('datePicker').value;
+  if (!selectedDate) return;
+  updateDayChip(new Date(selectedDate + 'T00:00:00'));
+  loadRegularSchedule();
+  loadBookedSessions();
+}
+
+function updateDayChip(dateObj) {
+  document.getElementById('dayChip').textContent = DAYS[dateObj.getDay()];
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+let _tt;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + type;
+  clearTimeout(_tt);
+  setTimeout(() => el.classList.add('show'), 10);
+  _tt = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function fmt(t) { return (t || '').slice(0, 5); }  // "07:00:00" → "07:00"
+
+// ── Load rooms + subjects into selects ───────────────────────────────────
+async function loadRooms() {
+  const data = await api('GET', '/api/rooms');
+  const sel  = document.getElementById('f_room');
+  (data.rooms || []).forEach(r => {
+    const o = document.createElement('option');
+    o.value = r.id;
+    o.textContent = `Room ${r.room_name}`;
+    sel.appendChild(o);
+  });
+}
+
+async function loadSubjects() {
+  const data = await api('GET', '/api/subjects');
+  const sel  = document.getElementById('f_subject');
+  (data.subjects || []).forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = `[${s.subject_code}] ${s.subject_name}`;
+    sel.appendChild(o);
+  });
+}
+
+// ── Regular schedule for the selected weekday ─────────────────────────────
+async function loadRegularSchedule() {
+  if (!selectedDate) return;
+  const dayName = DAYS[new Date(selectedDate + 'T00:00:00').getDay()];
+  const data    = await api('GET', `/api/schedules?day=${dayName}`);
+  const list    = document.getElementById('regularList');
+  const scheds  = (data.schedules || []).sort((a,b) => a.start_time.localeCompare(b.start_time));
+
+  if (!scheds.length) {
+    list.innerHTML = `<div class="empty-sched">No regular classes on ${dayName}.</div>`;
+    return;
+  }
+
+  list.innerHTML = scheds.map(s => `
+    <div class="sched-item">
+      <div class="sched-time">${fmt(s.start_time)}<br>${fmt(s.end_time)}</div>
+      <div class="sched-body">
+        <div class="sched-room">Room ${s.room_name || '—'}</div>
+        <div class="sched-subject">${s.subject_name || '—'} <span class="badge badge-blue">${s.subject_code || ''}</span></div>
+        <div class="sched-class">
+          <span class="badge badge-yellow">Y${s.year} ${s.section}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Extra sessions for the selected date ──────────────────────────────────
+async function loadBookedSessions() {
+  if (!selectedDate) return;
+  const data     = await api('GET', `/api/extra-sessions?date=${selectedDate}`);
+  const list     = document.getElementById('bookedList');
+  const sessions = data.sessions || [];
+
+  if (!sessions.length) {
+    list.innerHTML = '<div class="empty-sched">No extra sessions booked for this date.</div>';
+    return;
+  }
+
+  list.innerHTML = sessions.map(s => `
+    <div class="booked-item">
+      <div class="sched-time">${fmt(s.start_time)}<br>${fmt(s.end_time)}</div>
+      <div class="sched-body" style="flex:1">
+        <div class="sched-room">Room ${s.room_name || '—'}</div>
+        ${s.subject_name
+          ? `<div class="sched-subject">${s.subject_name} <span class="badge badge-blue">${s.subject_code}</span></div>`
+          : ''}
+        ${(s.year || s.section)
+          ? `<div class="sched-class"><span class="badge badge-yellow">Y${s.year || '?'} ${s.section || ''}</span></div>`
+          : ''}
+        ${s.note
+          ? `<div style="margin-top:6px;font-size:11px;color:var(--text3);font-style:italic">${s.note}</div>`
+          : ''}
+      </div>
+      <button class="btn btn-danger btn-sm booked-delete" onclick="deleteSession(${s.id})">Remove</button>
+    </div>
+  `).join('');
+}
+
+// ── Book a session ────────────────────────────────────────────────────────
+async function bookSession() {
+  const room_id    = document.getElementById('f_room').value;
+  const start_time = document.getElementById('f_start').value;
+  const end_time   = document.getElementById('f_end').value;
+  const subject_id = document.getElementById('f_subject').value || null;
+  const year       = document.getElementById('f_year').value    || null;
+  const section    = document.getElementById('f_section').value || null;
+  const note       = document.getElementById('f_note').value.trim() || null;
+
+  if (!selectedDate) { toast('Select a date first', 'error'); return; }
+  if (!room_id)      { toast('Select a room', 'error'); return; }
+
+  const data = await api('POST', '/api/extra-sessions', {
+    date: selectedDate,
+    room_id: parseInt(room_id),
+    start_time, end_time,
+    subject_id: subject_id ? parseInt(subject_id) : null,
+    year: year ? parseInt(year) : null,
+    section, note,
+  });
+
+  if (data.success) {
+    toast('Session booked successfully');
+    document.getElementById('f_note').value = '';
+    loadBookedSessions();
+  } else {
+    toast(data.message || 'Booking failed', 'error');
+  }
+}
+
+// ── Delete a session ──────────────────────────────────────────────────────
+async function deleteSession(id) {
+  if (!confirm('Remove this booking?')) return;
+  const data = await api('DELETE', `/api/extra-sessions/${id}`);
+  if (data.success) { toast('Session removed'); loadBookedSessions(); }
+  else toast(data.message || 'Failed', 'error');
+}
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>

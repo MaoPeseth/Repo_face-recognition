@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lecturers — FaceTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:#080c14;--surface:#0d1422;--surface2:#121929;--surface3:#172135;
+      --border:#1e2d47;--border2:#243454;
+      --accent:#63b3ed;--accent-dim:rgba(99,179,237,.1);
+      --green:#00e676;--green-dim:rgba(0,230,118,.1);
+      --yellow:#ffd740;--yellow-dim:rgba(255,215,64,.1);
+      --red:#ff5252;--red-dim:rgba(255,82,82,.1);
+      --purple:#7c4dff;--purple-dim:rgba(124,77,255,.1);
+      --text:#e8f0fe;--text2:#8ba3c7;--text3:#4d6a8f;
+      --font:"Outfit",sans-serif;--mono:"JetBrains Mono",monospace;
+      --r:12px;--sidebar-w:260px;
+    }
+    [data-theme="light"] {
+      --bg:#f0f2f5;--surface:#fff;--surface2:#f6f8fa;--surface3:#eaecef;
+      --border:#d0d7de;--border2:#b0b7c0;--text:#1a1a2e;--text2:#424a54;--text3:#656d76;
+      --accent:#0969da;--accent-dim:rgba(9,105,218,.10);
+      --green-dim:rgba(0,150,80,.12);--yellow-dim:rgba(180,120,0,.12);
+      --red-dim:rgba(185,40,40,.12);--purple-dim:rgba(100,60,220,.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
+
+    /* ── Sidebar ── */
+    .sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 16px;flex-shrink:0;position:sticky;top:0;z-index:10;overflow-y:auto}
+    .sidebar::-webkit-scrollbar{width:0}
+    .sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:28px}
+    .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#0090ff);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .logo-icon svg{width:18px;height:18px}
+    .logo-text{font-size:15px;font-weight:700;letter-spacing:-.01em}
+    .logo-text span{color:var(--accent)}
+    .user-chip{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:28px}
+    .user-avatar{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden}
+    .user-avatar img{width:100%;height:100%;object-fit:cover}
+    .user-info{flex:1;min-width:0}
+    .user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .user-role{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+    .nav-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);padding:0 8px;margin-bottom:8px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;background:transparent;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);text-decoration:none;transition:all .15s;width:100%;margin-bottom:2px}
+    .nav-item:hover{background:var(--surface2);color:var(--text)}
+    .nav-item.active{background:var(--accent-dim);border-color:rgba(99,179,237,.2);color:var(--accent)}
+    .nav-icon{width:28px;height:28px;border-radius:7px;background:var(--surface3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .nav-item.active .nav-icon{background:var(--accent-dim)}
+    .nav-icon svg{width:14px;height:14px}
+    .nav-sep{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);padding:12px 8px 8px}
+    .sidebar-footer{margin-top:auto;padding-top:16px}
+    .logout-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(255,82,82,.08);border:1px solid rgba(255,82,82,.18);color:var(--red);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+    .logout-btn:hover{background:rgba(255,82,82,.16)}
+
+    /* ── Mobile ── */
+    .hamburger-btn{display:none}
+    .mobile-overlay{display:none}
+
+    /* ── Main ── */
+    .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:rgba(13,20,34,.85);backdrop-filter:blur(12px);flex-shrink:0;gap:12px;flex-wrap:wrap}
+    [data-theme="light"] .topbar{background:rgba(255,255,255,.92)}
+    .topbar-left{display:flex;align-items:center;gap:12px}
+    .page-title{font-size:20px;font-weight:700;letter-spacing:-.02em}
+    .topbar-right{display:flex;align-items:center;gap:8px}
+    .add-btn{display:flex;align-items:center;gap:7px;padding:8px 16px;background:var(--accent-dim);border:1px solid rgba(99,179,237,.35);border-radius:9px;color:var(--accent);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+    .add-btn:hover{background:rgba(99,179,237,.2)}
+    .add-btn svg{width:14px;height:14px}
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+
+    /* ── Content ── */
+    .content{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+    .content::-webkit-scrollbar{width:3px}
+    .content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+    /* ── Search / filter bar ── */
+    .filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .search-box{position:relative;flex:1;min-width:180px;max-width:300px}
+    .search-box input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:var(--font);font-size:13px;padding:8px 12px 8px 32px;outline:none;transition:border-color .2s}
+    .search-box input:focus{border-color:var(--accent)}
+    .search-box input::placeholder{color:var(--text3)}
+    .search-box svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);width:13px;height:13px;pointer-events:none}
+    .role-tabs{display:flex;gap:4px}
+    .rtab{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text3);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .15s}
+    .rtab:hover{background:var(--surface2);color:var(--text2)}
+    .rtab.active{background:var(--surface2);border-color:var(--border2);color:var(--text)}
+
+    /* ── Table ── */
+    .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+    .table-info{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+    .table-title{font-size:14px;font-weight:600}
+    .table-count{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+    .tbl-scroll{overflow-x:auto}
+    .lec-table{width:100%;border-collapse:collapse}
+    .lec-table thead tr{background:var(--surface2)}
+    .lec-table th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap}
+    .lec-table td{padding:12px 16px;font-size:13px;color:var(--text2);border-bottom:1px solid rgba(30,45,71,.5);transition:background .12s}
+    .lec-table tbody tr:hover td{background:var(--surface2)}
+    .lec-table tbody tr:last-child td{border-bottom:none}
+
+    .lec-cell{display:flex;align-items:center;gap:10px;min-width:160px}
+    .lec-avatar{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden}
+    .lec-avatar img{width:100%;height:100%;object-fit:cover}
+    .lec-name{font-size:13px;font-weight:600;color:var(--text)}
+    .lec-email{font-size:11px;color:var(--text3)}
+    .phone-cell{font-family:var(--mono);font-size:12px}
+    .role-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .role-badge.lecturer{background:var(--accent-dim);border:1px solid rgba(99,179,237,.2);color:var(--accent)}
+    .role-badge.header{background:var(--purple-dim);border:1px solid rgba(124,77,255,.2);color:var(--purple)}
+    .date-cell{font-size:11px;color:var(--text3);font-family:var(--mono)}
+    .action-cell{display:flex;gap:6px;justify-content:flex-end}
+    .tbl-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+    .tbl-btn:hover.edit{border-color:rgba(99,179,237,.4);color:var(--accent);background:var(--accent-dim)}
+    .tbl-btn:hover.del{border-color:rgba(255,82,82,.4);color:var(--red);background:var(--red-dim)}
+    .tbl-btn svg{width:13px;height:13px}
+    .tbl-empty{padding:56px 20px;text-align:center;color:var(--text3)}
+    .tbl-empty-icon{font-size:36px;margin-bottom:12px}
+
+    /* ── Modal ── */
+    .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:900;align-items:center;justify-content:center;padding:16px}
+    .modal-backdrop.open{display:flex}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:480px;max-width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0;flex-shrink:0}
+    .modal-title{font-size:16px;font-weight:700}
+    .modal-close{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;line-height:1}
+    .modal-close:hover{color:var(--text);background:var(--surface3)}
+    .modal-body{padding:20px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+    .modal-body::-webkit-scrollbar{width:3px}
+    .modal-body::-webkit-scrollbar-thumb{background:var(--border)}
+
+    /* Photo picker inside modal */
+    .photo-row{display:flex;align-items:center;gap:16px}
+    .modal-avatar{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden;border:2px solid var(--border)}
+    .modal-avatar img{width:100%;height:100%;object-fit:cover}
+    .photo-pick-label{display:flex;align-items:center;gap:7px;padding:8px 14px;border:1.5px dashed var(--border2);border-radius:9px;cursor:pointer;font-size:12px;color:var(--text3);transition:border-color .15s,color .15s}
+    .photo-pick-label:hover{border-color:var(--accent);color:var(--accent)}
+    .photo-pick-label svg{width:13px;height:13px}
+
+    /* Form fields */
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .field{display:flex;flex-direction:column;gap:5px}
+    .field.full{grid-column:1/-1}
+    .field label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text3)}
+    .field input,.field select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;padding:9px 12px;outline:none;transition:border-color .2s;width:100%}
+    .field input:focus,.field select:focus{border-color:var(--accent)}
+    .field input::placeholder{color:var(--text3)}
+    .field select option{background:var(--surface2)}
+    .pass-hint{font-size:10px;color:var(--text3);margin-top:1px}
+
+    .modal-footer{display:flex;gap:8px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--border);flex-shrink:0}
+    .m-cancel{padding:9px 18px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-family:var(--font);font-size:13px;cursor:pointer}
+    .m-cancel:hover{color:var(--text)}
+    .m-submit{padding:9px 22px;border-radius:8px;background:var(--accent-dim);border:1px solid rgba(99,179,237,.4);color:var(--accent);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+    .m-submit:hover{background:rgba(99,179,237,.2)}
+    .m-submit:disabled{opacity:.5;cursor:not-allowed}
+    .m-del{padding:9px 22px;border-radius:8px;background:var(--red-dim);border:1px solid rgba(255,82,82,.35);color:var(--red);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer}
+
+    /* Delete confirm modal */
+    .del-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:360px;max-width:96vw;padding:24px;display:flex;flex-direction:column;gap:16px}
+    .del-modal-title{font-size:15px;font-weight:700}
+    .del-modal-body{font-size:13px;color:var(--text2);line-height:1.6}
+    .del-modal-actions{display:flex;gap:8px;justify-content:flex-end}
+
+    /* Toast */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:999;transform:translateY(12px);opacity:0;transition:all .3s;pointer-events:none;max-width:300px}
+    .toast.show{transform:translateY(0);opacity:1}
+    .toast.success{border-color:rgba(0,230,118,.3)}
+    .toast.error{border-color:rgba(255,82,82,.3)}
+
+    /* Spinner */
+    .spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+    /* Responsive */
+    @media(max-width:900px){
+      .sidebar{position:fixed;left:-300px;top:0;width:260px;height:100vh;z-index:999;transition:left .3s ease}
+      .sidebar.mobile-open{left:0}
+      .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:998;opacity:0;transition:opacity .3s}
+      .mobile-overlay.active{display:block;opacity:1}
+      .hamburger-btn{display:flex;align-items:center;justify-content:center;position:fixed;top:20px;left:20px;width:40px;height:40px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;z-index:1000;color:var(--text);transition:all .2s}
+      .hamburger-btn::before{content:"";width:18px;height:13px;background:linear-gradient(to bottom,currentColor 0%,currentColor 23%,transparent 23%,transparent 44%,currentColor 44%,currentColor 67%,transparent 67%,transparent 100%);background-size:100% 100%}
+      .topbar{padding:14px 16px 14px 60px}
+      .content{padding:16px}
+    }
+    @media(max-width:600px){
+      .field-row{grid-template-columns:1fr}
+      .field.full{grid-column:1}
+      .topbar{padding:12px 12px 12px 52px}
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-overlay" id="mobileOverlay"></div>
+  <button class="hamburger-btn" id="hamburgerBtn"></button>
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+          <path d="M9 16s1 2 3 2 3-2 3-2"/>
+        </svg>
+      </div>
+      <div class="logo-text">Face<span>Track</span></div>
+    </div>
+
+    <div class="user-chip">
+      <div class="user-avatar" id="userAvatar">H</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">Department Head</div>
+        <div class="user-role" id="userRole">Header</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Navigation</div>
+    <a class="nav-item" href="dashboard.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>Dashboard
+    </a>
+    <a class="nav-item" href="classes.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>Classes
+    </a>
+    <a class="nav-item" href="attendance.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/></svg></div>Attendance
+    </a>
+    <a class="nav-item" href="analytics.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>Analytics
+    </a>
+    <a class="nav-item" href="monitor.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>Monitor
+    </a>
+    <a class="nav-item" href="register.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>Register Face
+    </a>
+
+    <div class="nav-sep">Admin</div>
+    <a class="nav-item active" href="lecturers.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>Lecturers
+    </a>
+    <a class="nav-item" href="admin-schedule.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>Schedules
+    </a>
+
+    <div class="sidebar-footer">
+      <button type="button" class="logout-btn" onclick="logout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Log out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title">Lecturers</div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="add-btn" onclick="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Lecturer
+        </button>
+        <button type="button" class="theme-btn" onclick="toggleTheme()">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="Search by name, email or phone…" oninput="renderTable()"/>
+        </div>
+        <div class="role-tabs">
+          <button type="button" class="rtab active" data-role="all" onclick="setRoleFilter('all',this)">All</button>
+          <button type="button" class="rtab" data-role="lecturer" onclick="setRoleFilter('lecturer',this)">Lecturers</button>
+          <button type="button" class="rtab" data-role="header" onclick="setRoleFilter('header',this)">Dept. Head</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-info">
+          <span class="table-title">All Users</span>
+          <span class="table-count" id="tableCount">0</span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="lec-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Registered</th>
+                <th style="text-align:right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="lecTable">
+              <tr><td colspan="5"><div class="tbl-empty"><div class="tbl-empty-icon">👥</div><p>Loading…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="formModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Add Lecturer</div>
+        <button type="button" class="modal-close" onclick="closeFormModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-row">
+          <div class="modal-avatar" id="modalAvatar">?</div>
+          <label class="photo-pick-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span id="photoLabel">Upload photo (optional)</span>
+            <input type="file" id="formPhotoInput" accept="image/jpeg,image/png,image/webp" class="visually-hidden" onchange="previewFormPhoto(event)"/>
+          </label>
+        </div>
+        <div class="field-row">
+          <div class="field full">
+            <label for="fName">Full Name</label>
+            <input type="text" id="fName" placeholder="e.g. Sok Panha" autocomplete="off"/>
+          </div>
+          <div class="field">
+            <label for="fPhone">Phone Number</label>
+            <input type="text" id="fPhone" placeholder="0123456789" autocomplete="off"/>
+          </div>
+          <div class="field">
+            <label for="fEmail">Email</label>
+            <input type="email" id="fEmail" placeholder="lecturer@school.edu.kh" autocomplete="off"/>
+          </div>
+          <div class="field">
+            <label for="fRole">Role</label>
+            <select id="fRole">
+              <option value="lecturer">Lecturer</option>
+              <option value="header">Department Head</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fPassword">Password</label>
+            <input type="password" id="fPassword" placeholder="Min. 8 characters" autocomplete="new-password"/>
+            <span class="pass-hint" id="passHint">Required for new users</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="m-cancel" onclick="closeFormModal()">Cancel</button>
+        <button type="button" class="m-submit" id="formSubmitBtn" onclick="submitForm()">Add Lecturer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="delModalBackdrop">
+    <div class="del-modal">
+      <div class="del-modal-title">Delete Lecturer</div>
+      <div class="del-modal-body" id="delModalBody">Are you sure?</div>
+      <div class="del-modal-actions">
+        <button type="button" class="m-cancel" onclick="closeDelModal()">Cancel</button>
+        <button type="button" class="m-del" id="delConfirmBtn" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ── Mobile sidebar ── */
+    const hamburgerBtn  = document.getElementById("hamburgerBtn");
+    const mobileOverlay = document.getElementById("mobileOverlay");
+    const sidebar       = document.querySelector(".sidebar");
+    hamburgerBtn.addEventListener("click", () => { sidebar.classList.toggle("mobile-open"); mobileOverlay.classList.toggle("active"); });
+    mobileOverlay.addEventListener("click", () => { sidebar.classList.remove("mobile-open"); mobileOverlay.classList.remove("active"); });
+
+    /* ── State ── */
+    let allUsers    = [];
+    let roleFilter  = "all";
+    let editingId   = null;   // null = add mode, number = edit mode
+    let deleteId    = null;
+    let formPhoto   = null;   // File object
+
+    /* ── Boot ── */
+    document.addEventListener("DOMContentLoaded", async () => {
+      await loadMe();
+      await loadUsers();
+    });
+
+    async function loadMe() {
+      try {
+        const res  = await fetch("/api/me");
+        const data = await res.json();
+        if (!data.success) { window.location.href = "index.html"; return; }
+        if (data.user.role !== "header") { window.location.href = "dashboard.html"; return; }
+        const name = data.user.name || "Head";
+        document.getElementById("userName").textContent = name;
+        document.getElementById("userRole").textContent = data.user.role;
+        const av = document.getElementById("userAvatar");
+        if (data.user.picture_url) {
+          av.innerHTML = `<img src="${data.user.picture_url}?t=${Date.now()}" alt="${name}">`;
+        } else {
+          av.textContent = name.split(" ").map(w => w[0]).join("").slice(0,2).toUpperCase();
+        }
+      } catch { window.location.href = "index.html"; }
+    }
+
+    async function loadUsers() {
+      try {
+        const res  = await fetch("/api/users");
+        const data = await res.json();
+        if (!data.success) { showToast(data.message || "Failed to load", "error"); return; }
+        allUsers = data.users || [];
+        renderTable();
+      } catch (e) { showToast("Network error", "error"); }
+    }
+
+    /* ── Filters ── */
+    function setRoleFilter(r, btn) {
+      roleFilter = r;
+      document.querySelectorAll(".rtab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    }
+
+    /* ── Render ── */
+    function renderTable() {
+      const tbody = document.getElementById("lecTable");
+      const q     = document.getElementById("searchInput").value.toLowerCase().trim();
+
+      let rows = [...allUsers];
+      if (roleFilter !== "all") rows = rows.filter(u => u.role === roleFilter);
+      if (q) rows = rows.filter(u =>
+        (u.name  || "").toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q) ||
+        (u.phoneNumber || "").includes(q)
+      );
+
+      document.getElementById("tableCount").textContent = rows.length;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="tbl-empty"><div class="tbl-empty-icon">🔍</div><p>No users match the filter</p></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(u => {
+        const initials = (u.name || "?").split(" ").map(w => w[0]).join("").slice(0,2).toUpperCase();
+        const avatarHtml = u.picture_url
+          ? `<img src="${u.picture_url}?t=${Date.now()}" alt="" onerror="this.outerHTML='<span>${initials}</span>'">`
+          : initials;
+        const created = u.created_at
+          ? new Date(u.created_at).toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" })
+          : "—";
+        return `<tr>
+          <td>
+            <div class="lec-cell">
+              <div class="lec-avatar">${avatarHtml}</div>
+              <div>
+                <div class="lec-name">${u.name}</div>
+                <div class="lec-email">${u.email}</div>
+              </div>
+            </div>
+          </td>
+          <td class="phone-cell">${u.phoneNumber}</td>
+          <td><span class="role-badge ${u.role}">${u.role === "header" ? "Dept. Head" : "Lecturer"}</span></td>
+          <td class="date-cell">${created}</td>
+          <td>
+            <div class="action-cell">
+              <button type="button" class="tbl-btn edit" onclick="openEditModal(${u.id})" title="Edit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="tbl-btn del" onclick="openDelModal(${u.id}, '${u.name.replace(/'/g,"\\'")}' )" title="Delete">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    /* ── Add modal ── */
+    function openAddModal() {
+      editingId = null;
+      formPhoto = null;
+      document.getElementById("modalTitle").textContent     = "Add Lecturer";
+      document.getElementById("formSubmitBtn").textContent  = "Add Lecturer";
+      document.getElementById("passHint").textContent       = "Required for new users";
+      document.getElementById("fPassword").placeholder      = "Min. 8 characters";
+      document.getElementById("fName").value    = "";
+      document.getElementById("fPhone").value   = "";
+      document.getElementById("fEmail").value   = "";
+      document.getElementById("fRole").value    = "lecturer";
+      document.getElementById("fPassword").value = "";
+      document.getElementById("photoLabel").textContent = "Upload photo (optional)";
+      document.getElementById("formPhotoInput").value   = "";
+      document.getElementById("modalAvatar").innerHTML  = "?";
+      document.getElementById("formModalBackdrop").classList.add("open");
+      document.getElementById("fName").focus();
+    }
+
+    /* ── Edit modal ── */
+    function openEditModal(id) {
+      const u = allUsers.find(x => x.id === id);
+      if (!u) return;
+      editingId = id;
+      formPhoto = null;
+      document.getElementById("modalTitle").textContent    = "Edit Lecturer";
+      document.getElementById("formSubmitBtn").textContent = "Save Changes";
+      document.getElementById("passHint").textContent      = "Leave blank to keep current password";
+      document.getElementById("fPassword").placeholder     = "New password (optional)";
+      document.getElementById("fName").value    = u.name;
+      document.getElementById("fPhone").value   = u.phoneNumber;
+      document.getElementById("fEmail").value   = u.email;
+      document.getElementById("fRole").value    = u.role;
+      document.getElementById("fPassword").value = "";
+      document.getElementById("photoLabel").textContent = "Change photo (optional)";
+      document.getElementById("formPhotoInput").value   = "";
+
+      const initials = (u.name || "?").split(" ").map(w => w[0]).join("").slice(0,2).toUpperCase();
+      const av = document.getElementById("modalAvatar");
+      av.innerHTML = u.picture_url
+        ? `<img src="${u.picture_url}?t=${Date.now()}" alt="">`
+        : initials;
+
+      document.getElementById("formModalBackdrop").classList.add("open");
+      document.getElementById("fName").focus();
+    }
+
+    function closeFormModal() {
+      document.getElementById("formModalBackdrop").classList.remove("open");
+    }
+
+    function previewFormPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      formPhoto = file;
+      document.getElementById("photoLabel").textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById("modalAvatar").innerHTML = `<img src="${ev.target.result}" alt="">`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ── Submit (add or edit) ── */
+    async function submitForm() {
+      const name     = document.getElementById("fName").value.trim();
+      const phone    = document.getElementById("fPhone").value.trim();
+      const email    = document.getElementById("fEmail").value.trim();
+      const role     = document.getElementById("fRole").value;
+      const password = document.getElementById("fPassword").value.trim();
+      const btn      = document.getElementById("formSubmitBtn");
+
+      if (!name || !phone || !email) { showToast("Name, phone and email are required", "error"); return; }
+      if (!editingId && !password)   { showToast("Password is required for new users", "error"); return; }
+
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+
+      try {
+        const form = new FormData();
+        form.append("name", name);
+        form.append("phoneNumber", phone);
+        form.append("email", email);
+        form.append("role", role);
+        if (password)  form.append("password", password);
+        if (formPhoto) form.append("picture", formPhoto);
+
+        const url    = editingId ? `/api/users/${editingId}` : "/api/auth/register";
+        const method = editingId ? "PUT" : "POST";
+        const res    = await fetch(url, { method, body: form });
+        const data   = await res.json();
+
+        if (data.success) {
+          showToast(data.message, "success");
+          closeFormModal();
+          await loadUsers();
+        } else {
+          showToast(data.message || "Failed", "error");
+        }
+      } catch { showToast("Network error", "error"); }
+      finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? "Save Changes" : "Add Lecturer";
+      }
+    }
+
+    /* ── Delete ── */
+    function openDelModal(id, name) {
+      deleteId = id;
+      document.getElementById("delModalBody").textContent =
+        `Are you sure you want to delete "${name}"? This cannot be undone.`;
+      document.getElementById("delModalBackdrop").classList.add("open");
+    }
+
+    function closeDelModal() {
+      document.getElementById("delModalBackdrop").classList.remove("open");
+      deleteId = null;
+    }
+
+    async function confirmDelete() {
+      if (!deleteId) return;
+      const btn = document.getElementById("delConfirmBtn");
+      btn.disabled = true; btn.textContent = "Deleting…";
+      try {
+        const res  = await fetch(`/api/users/${deleteId}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message, "success");
+          closeDelModal();
+          await loadUsers();
+        } else {
+          showToast(data.message || "Failed", "error");
+        }
+      } catch { showToast("Network error", "error"); }
+      finally { btn.disabled = false; btn.textContent = "Delete"; }
+    }
+
+    /* ── Helpers ── */
+    let toastTimer;
+    function showToast(msg, type = "success") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast ${type}`;
+      clearTimeout(toastTimer);
+      setTimeout(() => el.classList.add("show"), 10);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+    }
+    function logout() {
+      if (confirm("Are you sure you want to log out?")) {
+        fetch("/api/logout", { method: "POST" }).finally(() => { localStorage.clear(); window.location.href = "index.html"; });
+      }
+    }
+    function toggleTheme() {
+      const n = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = n;
+      localStorage.setItem("theme", n);
+    }
+
+    /* Close modals on backdrop click */
+    document.getElementById("formModalBackdrop").addEventListener("click", e => {
+      if (e.target === document.getElementById("formModalBackdrop")) closeFormModal();
+    });
+    document.getElementById("delModalBackdrop").addEventListener("click", e => {
+      if (e.target === document.getElementById("delModalBackdrop")) closeDelModal();
+    });
+  </script>
+</body>
+</html>

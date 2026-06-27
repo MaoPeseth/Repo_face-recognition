@@ -1,0 +1,1540 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — FaceTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    /* ═══════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════ */
+    :root {
+      --bg:          #080c14;
+      --surface:     #0d1422;
+      --surface2:    #121929;
+      --surface3:    #172135;
+      --border:      #1e2d47;
+      --border2:     #243454;
+
+      --accent:      #00d4ff;
+      --accent-dim:  rgba(0,212,255,.10);
+      --accent-glow: rgba(0,212,255,.20);
+
+      --green:       #00e676;
+      --green-dim:   rgba(0,230,118,.10);
+      --yellow:      #ffd740;
+      --yellow-dim:  rgba(255,215,64,.10);
+      --red:         #ff5252;
+      --red-dim:     rgba(255,82,82,.10);
+      --purple:      #7c4dff;
+      --purple-dim:  rgba(124,77,255,.10);
+      --orange:      #ff9800;
+      --orange-dim:  rgba(255,152,0,.10);
+
+      --text:        #e8f0fe;
+      --text2:       #8ba3c7;
+      --text3:       #4d6a8f;
+
+      --font:        'Outfit', sans-serif;
+      --mono:        'JetBrains Mono', monospace;
+      --r:           12px;
+      --sidebar-w:   260px;
+    }
+
+    [data-theme="light"] {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f6f8fa;
+      --surface3:   #eaecef;
+      --border:     #d0d7de;
+      --border2:    #b0b7c0;
+      --text:       #1a1a2e;
+      --text2:      #424a54;
+      --text3:      #656d76;
+      --accent:     #0969da;
+      --accent-dim: rgba(9,105,218,.10);
+      --accent-glow:rgba(9,105,218,.20);
+      --green-dim:  rgba(0,150,80,.12);
+      --yellow-dim: rgba(180,120,0,.12);
+      --red-dim:    rgba(185,40,40,.12);
+      --orange-dim: rgba(160,80,0,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient glows */
+    body::before {
+      content: '';
+      position: fixed; top: -150px; left: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,212,255,.06) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed; bottom: -100px; right: -100px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(0,230,118,.04) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ═══════════════════════════
+       LAYOUT
+    ═══════════════════════════ */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ═══════════════════════════
+       SIDEBAR
+    ═══════════════════════════ */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+      position: fixed;
+      top: 0; left: 0;
+      height: 100%;
+      overflow-y: auto;
+      z-index: 100;
+      transition: transform .3s ease;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 0; }
+
+    /* Logo */
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), #0090ff);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .logo-icon svg { width: 18px; height: 18px; }
+    .logo-text { font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+    .logo-text span { color: var(--accent); }
+
+    /* User chip */
+    .user-chip {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      margin-bottom: 24px;
+    }
+
+    .user-avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #7b2ff7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+      flex-shrink: 0; overflow: hidden; cursor: pointer;
+      position: relative;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-avatar:hover::after {
+      content: '✎';
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.55);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; border-radius: 10px;
+    }
+
+    .user-info { flex: 1; min-width: 0; }
+    .user-name  { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role  { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-top: 1px; }
+
+    /* Photo upload modal */
+    .photo-modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.65); z-index: 900;
+      align-items: center; justify-content: center;
+    }
+    .photo-modal-backdrop.open { display: flex; }
+    .photo-modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; width: 340px; max-width: 94vw;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .photo-modal-title { font-size: 15px; font-weight: 700; }
+    .photo-preview-wrap {
+      display: flex; justify-content: center;
+    }
+    .photo-preview {
+      width: 88px; height: 88px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #7b2ff7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 700; color: #fff; overflow: hidden;
+      border: 2px solid var(--border);
+    }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-file-label {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 10px;
+      border: 1.5px dashed var(--border2); border-radius: 10px;
+      cursor: pointer; font-size: 12px; color: var(--text3);
+      transition: border-color .15s, color .15s;
+    }
+    .photo-file-label:hover { border-color: var(--accent); color: var(--accent); }
+    .photo-file-label svg { width: 14px; height: 14px; }
+    .photo-modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .pm-cancel-btn {
+      padding: 8px 16px; border-radius: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text2); font-family: var(--font); font-size: 12px; cursor: pointer;
+    }
+    .pm-save-btn {
+      padding: 8px 18px; border-radius: 8px;
+      background: var(--accent-dim); border: 1px solid rgba(0,212,255,.3);
+      color: var(--accent); font-family: var(--font); font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .pm-save-btn:hover { background: rgba(0,212,255,.2); }
+    .pm-save-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .online-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(0,230,118,.2);
+      animation: pulse 2s infinite; flex-shrink: 0;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* Nav label */
+    .nav-label {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text3); padding: 0 8px; margin-bottom: 6px; margin-top: 4px;
+    }
+
+    /* Nav item */
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; border: 1px solid transparent;
+      background: transparent; font-family: var(--font);
+      font-size: 13px; font-weight: 500; color: var(--text2);
+      text-decoration: none; transition: all .15s;
+      width: 100%; margin-bottom: 2px; position: relative;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,.2);
+      color: var(--accent);
+    }
+
+    .nav-icon {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--surface3);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .nav-item.active .nav-icon { background: var(--accent-dim); }
+    .nav-icon svg { width: 14px; height: 14px; }
+
+    .nav-sep {
+      font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text3); padding: 16px 20px 4px;
+      border-top: 1px solid var(--border); margin-top: 8px;
+    }
+    .hidden { display: none !important; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--red); color: #fff;
+      font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 20px; min-width: 20px; text-align: center;
+    }
+
+    /* Sidebar footer */
+    .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+
+    .logout-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      background: rgba(255,82,82,.08); border: 1px solid rgba(255,82,82,.18);
+      color: var(--red); font-family: var(--font);
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s;
+    }
+    .logout-btn:hover { background: rgba(255,82,82,.16); }
+
+    /* ═══════════════════════════
+       MAIN
+    ═══════════════════════════ */
+    .main {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex; flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; height: 60px;
+      background: rgba(8,12,20,.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    [data-theme="light"] .topbar { background: rgba(255,255,255,.92); }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+
+    /* Hamburger (mobile) */
+    .hamburger {
+      display: none;
+      flex-direction: column; gap: 5px;
+      background: transparent; border: none; cursor: pointer; padding: 4px;
+    }
+    .hamburger span {
+      display: block; width: 20px; height: 2px;
+      background: var(--text2); border-radius: 2px; transition: all .2s;
+    }
+
+    .topbar-title { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--green-dim); border: 1px solid rgba(0,230,118,.2);
+      border-radius: 20px; padding: 4px 12px;
+      font-size: 11px; font-weight: 700; color: var(--green);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .topbar-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px;
+      transition: border-color .2s;
+    }
+    .topbar-search:focus-within { border-color: var(--accent); }
+    .topbar-search svg { width: 13px; height: 13px; color: var(--text3); flex-shrink: 0; }
+    .topbar-search input {
+      background: transparent; border: none; outline: none;
+      color: var(--text); font-family: var(--font); font-size: 12px;
+      width: 160px;
+    }
+    .topbar-search input::placeholder { color: var(--text3); }
+
+    .topbar-clock {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--text3); text-align: right; line-height: 1.5;
+    }
+    .topbar-clock .date { color: var(--text2); font-weight: 500; }
+
+    /* ═══════════════════════════
+       DASHBOARD BODY
+    ═══════════════════════════ */
+    .dash-body {
+      flex: 1; padding: 28px;
+      display: flex; flex-direction: column; gap: 24px;
+      overflow-y: auto;
+    }
+
+    /* ── Welcome Banner ── */
+    .welcome-banner {
+      background: linear-gradient(135deg, #0a1628 0%, #0d1f3c 40%, #091422 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .welcome-banner::before {
+      content: '';
+      position: absolute; top: -60px; right: 80px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(0,212,255,.08) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .welcome-banner::after {
+      content: '';
+      position: absolute; bottom: -40px; left: 200px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(0,230,118,.05) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .welcome-text { position: relative; z-index: 1; }
+
+    .welcome-eyebrow {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .welcome-eyebrow::before {
+      content: '';
+      width: 24px; height: 2px;
+      background: var(--accent); border-radius: 1px;
+    }
+
+    .welcome-name {
+      font-size: 28px; font-weight: 800;
+      letter-spacing: -.03em; line-height: 1.15;
+      margin-bottom: 10px;
+    }
+    .welcome-name span { color: var(--accent); }
+
+    .welcome-sub {
+      font-size: 13px; color: var(--text2);
+      line-height: 1.7; max-width: 460px;
+    }
+
+    .welcome-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+    .welcome-btn {
+      display: flex; align-items: center; gap: 7px;
+      padding: 9px 18px; border-radius: 8px;
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .18s; border: none;
+      text-decoration: none;
+    }
+    .welcome-btn svg { width: 14px; height: 14px; }
+    .welcome-btn.primary {
+      background: var(--accent); color: #000;
+    }
+    .welcome-btn.primary:hover { opacity: .88; transform: translateY(-1px); }
+    .welcome-btn.secondary {
+      background: var(--surface2); color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .welcome-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* System status widget */
+    .sys-status {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      min-width: 180px;
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .sys-status-title {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text3);
+    }
+
+    .sys-status-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 12px; color: var(--text2);
+    }
+    .sys-status-row-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    }
+    .sys-status-row-left { display: flex; align-items: center; gap: 7px; }
+    .sys-status-row-val { font-family: var(--mono); font-size: 11px; }
+    .ok   { color: var(--green); }
+    .warn { color: var(--yellow); }
+    .err  { color: var(--red); }
+
+    /* ── Stats Grid ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px 20px;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: border-color .18s, transform .18s;
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+    /* Colored top accent line */
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    }
+    .stat-card.blue::before   { background: var(--accent); }
+    .stat-card.green::before  { background: var(--green); }
+    .stat-card.yellow::before { background: var(--yellow); }
+    .stat-card.purple::before { background: var(--purple); }
+
+    .stat-card-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+    }
+
+    .stat-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-icon svg { width: 16px; height: 16px; }
+    .stat-icon.blue   { background: var(--accent-dim);  color: var(--accent); }
+    .stat-icon.green  { background: var(--green-dim);   color: var(--green); }
+    .stat-icon.yellow { background: var(--yellow-dim);  color: var(--yellow); }
+    .stat-icon.purple { background: var(--purple-dim);  color: var(--purple); }
+
+    .stat-trend {
+      font-family: var(--mono); font-size: 10px;
+      padding: 2px 7px; border-radius: 20px;
+      display: flex; align-items: center; gap: 3px;
+    }
+    .stat-trend.up   { background: var(--green-dim);  color: var(--green); }
+    .stat-trend.down { background: var(--red-dim);    color: var(--red); }
+    .stat-trend.flat { background: var(--surface2);   color: var(--text3); }
+
+    .stat-num {
+      font-size: 32px; font-weight: 800;
+      letter-spacing: -.04em; line-height: 1;
+    }
+    .stat-card.blue   .stat-num { color: var(--accent); }
+    .stat-card.green  .stat-num { color: var(--green); }
+    .stat-card.yellow .stat-num { color: var(--yellow); }
+    .stat-card.purple .stat-num { color: var(--purple); }
+
+    .stat-label { font-size: 12px; color: var(--text3); }
+    .stat-sub   { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    /* ── Two-column section ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+    }
+
+    /* Quick actions */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--text3);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .panel-title::after {
+      content: ''; height: 1px; width: 30px; background: var(--border);
+    }
+
+    .panel-link {
+      font-size: 11px; color: var(--accent);
+      text-decoration: none; font-weight: 600;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .panel-link:hover { opacity: .8; }
+
+    /* Action cards */
+    .actions-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; padding: 16px;
+    }
+
+    .action-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex; flex-direction: column; gap: 12px;
+      text-align: left; text-decoration: none;
+      position: relative; overflow: hidden;
+    }
+    .action-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0;
+      width: 3px; height: 100%;
+      opacity: 0; transition: opacity .18s;
+    }
+    .action-card.blue::before   { background: var(--accent); }
+    .action-card.green::before  { background: var(--green); }
+    .action-card.yellow::before { background: var(--yellow); }
+    .action-card.purple::before { background: var(--purple); }
+    .action-card.red::before    { background: var(--red); }
+    .action-card.orange::before { background: var(--orange); }
+
+    .action-card:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,.3);
+    }
+    .action-card:hover::before { opacity: 1; }
+
+    .action-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .action-icon svg { width: 16px; height: 16px; }
+    .action-icon.blue   { background: var(--accent-dim);  color: var(--accent); }
+    .action-icon.green  { background: var(--green-dim);   color: var(--green); }
+    .action-icon.yellow { background: var(--yellow-dim);  color: var(--yellow); }
+    .action-icon.purple { background: var(--purple-dim);  color: var(--purple); }
+    .action-icon.red    { background: var(--red-dim);     color: var(--red); }
+    .action-icon.orange { background: var(--orange-dim);  color: var(--orange); }
+
+    .action-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .action-desc  { font-size: 11px; color: var(--text3); line-height: 1.5; margin-top: 2px; }
+
+    .action-arrow {
+      margin-top: auto; align-self: flex-end;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--surface3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text3); transition: all .15s;
+    }
+    .action-arrow svg { width: 11px; height: 11px; }
+    .action-card:hover .action-arrow { background: var(--accent); border-color: var(--accent); color: #000; }
+
+    /* Recent activity */
+    .activity-list {
+      display: flex; flex-direction: column;
+    }
+
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(30,45,71,.5);
+      transition: background .12s;
+    }
+    .activity-item:hover { background: var(--surface2); }
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 13px;
+    }
+
+    .activity-body { flex: 1; min-width: 0; }
+    .activity-title { font-size: 12px; font-weight: 600; color: var(--text); }
+    .activity-meta  { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: var(--mono); }
+
+    .activity-time {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text3); white-space: nowrap; flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    /* Empty activity */
+    .activity-empty {
+      padding: 32px; text-align: center;
+      color: var(--text3); font-size: 12px;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      z-index: 999;
+      transform: translateY(12px); opacity: 0;
+      transition: all .3s ease; pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(0,230,118,.3); }
+    .toast.error   { border-color: rgba(255,82,82,.3); }
+
+    /* Sidebar overlay (mobile) */
+    .sidebar-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      z-index: 99;
+    }
+    .sidebar-overlay.show { display: block; }
+
+    /* ═══════════════════════════
+       RESPONSIVE
+    ═══════════════════════════ */
+    @media (max-width: 1280px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 1024px) {
+      .two-col { grid-template-columns: 1fr; }
+      .sys-status { display: none; }
+      .welcome-banner { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      :root { --sidebar-w: 260px; }
+
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 8px 0 32px rgba(0,0,0,.5);
+      }
+
+      .main { margin-left: 0; }
+      .hamburger { display: flex; }
+      .topbar-search { display: none; }
+      .topbar { padding: 0 16px; }
+      .dash-body { padding: 16px; gap: 16px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .actions-grid { grid-template-columns: 1fr; }
+      .welcome-name { font-size: 22px; }
+      .welcome-actions { gap: 8px; }
+    }
+
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .stat-num { font-size: 26px; }
+      .welcome-banner { padding: 20px; }
+      .topbar-clock .date { display: none; }
+    }
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+    [data-theme="light"] .welcome-banner{background:linear-gradient(135deg,#dce8ff 0%,#e8f0fe 40%,#d8e8ff 100%)}
+  </style>
+</head>
+<body>
+
+<!-- Sidebar overlay for mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ═══════════════════════
+     SIDEBAR
+═══════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+        <path d="M9 16s1 2 3 2 3-2 3-2"/>
+      </svg>
+    </div>
+    <div class="logo-text">Face<span>Track</span></div>
+  </div>
+
+  <div class="user-chip">
+    <div class="user-avatar" id="userAvatar" onclick="openPhotoModal()" title="Change photo">L</div>
+    <div class="user-info">
+      <div class="user-name" id="userName">Lecturer</div>
+      <div class="user-role" id="userRole">Lecturer</div>
+    </div>
+    <div class="online-dot"></div>
+  </div>
+
+  <!-- Photo upload modal -->
+  <div class="photo-modal-backdrop" id="photoModalBackdrop" onclick="closePhotoModal(event)">
+    <div class="photo-modal">
+      <div class="photo-modal-title">Profile Photo</div>
+      <div class="photo-preview-wrap">
+        <div class="photo-preview" id="photoPreview">L</div>
+      </div>
+      <label class="photo-file-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span id="photoFileName">Click to select photo (JPEG / PNG / WebP, max 5 MB)</span>
+        <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp" class="visually-hidden" onchange="previewPhoto(event)"/>
+      </label>
+      <div class="photo-modal-actions">
+        <button type="button" class="pm-cancel-btn" onclick="closePhotoModal()">Cancel</button>
+        <button type="button" class="pm-save-btn" id="pmSaveBtn" onclick="savePhoto()" disabled>Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-label">Main Menu</div>
+
+  <a class="nav-item active" href="dashboard.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+    </div>
+    Dashboard
+  </a>
+
+  <a class="nav-item" href="classes.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+    </div>
+    Classes
+    <span class="nav-badge" id="navClassBadge">4</span>
+  </a>
+
+  <a class="nav-item" href="attendance.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+      </svg>
+    </div>
+    Attendance
+  </a>
+
+  <a class="nav-item" href="search-students.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </div>
+    Students
+  </a>
+
+  <a class="nav-item" href="analytics.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+    </div>
+    Analytics
+  </a>
+
+  <a class="nav-item" href="monitor.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+    </div>
+    Monitoring
+  </a>
+
+  <!-- Admin-only — shown only for header role -->
+  <div class="nav-sep hidden" id="adminSep">Admin</div>
+  <a class="nav-item hidden" id="navLecturers" href="lecturers.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </div>
+    Lecturers
+  </a>
+  <a class="nav-item hidden" id="navSchedule" href="admin-schedule.html">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+    </div>
+    Schedule Setup
+  </a>
+
+  <div class="sidebar-footer">
+    <button class="logout-btn" onclick="logout()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      Log out
+    </button>
+  </div>
+</aside>
+
+<!-- ═══════════════════════
+     MAIN
+═══════════════════════ -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" id="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar-title">Dashboard</div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        LIVE
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <div class="topbar-clock">
+        <div class="date" id="clockDate">—</div>
+        <div id="clockTime">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard body -->
+  <div class="dash-body">
+
+    <!-- Welcome banner -->
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <div class="welcome-eyebrow">FaceTrack Attendance System</div>
+        <div class="welcome-name">Welcome back, <span id="welcomeName">Lecturer</span> 👋</div>
+        <div class="welcome-sub">
+          Your AI-powered attendance system is running. Face recognition is active,
+          anti-spoofing is enabled, and all cameras are reporting to the cloud.
+        </div>
+        <div class="welcome-actions">
+          <a class="welcome-btn primary" href="attendance.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+            </svg>
+            View Attendance
+          </a>
+          <a class="welcome-btn secondary" href="monitor.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+            Live Monitor
+          </a>
+        </div>
+      </div>
+
+      <!-- System status -->
+      <div class="sys-status">
+        <div class="sys-status-title">System Status</div>
+        <div class="sys-status-row">
+          <div class="sys-status-row-left">
+            <div class="sys-status-row-dot" style="background:var(--green)"></div>
+            Flask API
+          </div>
+          <div class="sys-status-row-val ok" id="sysFlask">—</div>
+        </div>
+        <div class="sys-status-row">
+          <div class="sys-status-row-left">
+            <div class="sys-status-row-dot" style="background:var(--green)"></div>
+            PostgreSQL
+          </div>
+          <div class="sys-status-row-val ok" id="sysPg">—</div>
+        </div>
+        <div class="sys-status-row">
+          <div class="sys-status-row-left">
+            <div class="sys-status-row-dot" style="background:var(--green)"></div>
+            Redis
+          </div>
+          <div class="sys-status-row-val ok" id="sysRedis">—</div>
+        </div>
+        <div class="sys-status-row">
+          <div class="sys-status-row-left">
+            <div class="sys-status-row-dot" style="background:var(--accent)"></div>
+            Face Model
+          </div>
+          <div class="sys-status-row-val ok" id="sysFaceModel">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="stats-grid">
+      <div class="stat-card blue" onclick="window.location.href='search-students.html'">
+        <div class="stat-card-top">
+          <div class="stat-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="stat-trend flat" id="trendStudents">—</div>
+        </div>
+        <div class="stat-num" id="statStudents"><span class="spinner"></span></div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-sub" id="subStudents">Loading…</div>
+      </div>
+
+      <div class="stat-card green" onclick="window.location.href='attendance.html'">
+        <div class="stat-card-top">
+          <div class="stat-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="stat-trend up" id="trendPresent">↑</div>
+        </div>
+        <div class="stat-num" id="statPresent"><span class="spinner"></span></div>
+        <div class="stat-label">Present Today</div>
+        <div class="stat-sub" id="subPresent">Loading…</div>
+      </div>
+
+      <div class="stat-card yellow" onclick="window.location.href='attendance.html'">
+        <div class="stat-card-top">
+          <div class="stat-icon yellow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="stat-trend flat" id="trendLate">—</div>
+        </div>
+        <div class="stat-num" id="statLate"><span class="spinner"></span></div>
+        <div class="stat-label">Late Today</div>
+        <div class="stat-sub">Arrived after 08:30</div>
+      </div>
+    </div>
+
+    <!-- Two column: quick actions + recent activity -->
+    <div class="two-col">
+
+      <!-- Quick actions -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Quick Actions</div>
+        </div>
+        <div class="actions-grid">
+          <a class="action-card blue" href="classes.html">
+            <div class="action-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Classes</div>
+              <div class="action-desc">Browse subjects by year group</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+
+          <a class="action-card green" href="attendance.html">
+            <div class="action-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Attendance</div>
+              <div class="action-desc">Today's live attendance records</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+
+          <a class="action-card yellow" href="monitor.html">
+            <div class="action-icon yellow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <path d="M8 21h8M12 17v4"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Live Monitor</div>
+              <div class="action-desc">View IP camera streams</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+
+          <a class="action-card purple" href="register.html">
+            <div class="action-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Register Face</div>
+              <div class="action-desc">Enroll new student biometrics</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+
+          <a class="action-card orange" href="analytics.html">
+            <div class="action-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Analytics</div>
+              <div class="action-desc">Student attendance rates &amp; warnings</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+
+          <a class="action-card red hidden" id="actionOverrideClass" href="extra-class.html">
+            <div class="action-icon red">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+                <line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/>
+              </svg>
+            </div>
+            <div>
+              <div class="action-title">Extra / Override Class</div>
+              <div class="action-desc">Book a room for a one-time session</div>
+            </div>
+            <div class="action-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Recent activity -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Live Feed</div>
+          <a class="panel-link" href="attendance.html">
+            View all
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </a>
+        </div>
+        <div class="activity-list" id="activityList">
+          <div class="activity-empty">
+            <span class="spinner"></span>
+            <div style="margin-top:8px">Loading recent activity…</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="toastText"></span></div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIG
+════════════════════════════════════════ */
+const LATE_CUTOFF_H = 8;
+const LATE_CUTOFF_M = 30;
+let clockInterval   = null;
+let pollInterval    = null;
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', async () => {
+  startClock();
+  await loadUserInfo();
+  await Promise.all([loadStats(), loadHealth(), loadFeed()]);
+
+  // Poll live feed every 10s
+  pollInterval = setInterval(loadFeed, 10000);
+
+  // Global search redirect
+  document.getElementById('globalSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const q = e.target.value.trim();
+      if (q) window.location.href = `search-students.html?q=${encodeURIComponent(q)}`;
+    }
+  });
+});
+
+/* ════════════════════════════════════════
+   CLOCK
+════════════════════════════════════════ */
+function startClock() {
+  function tick() {
+    const now = new Date();
+    document.getElementById('clockDate').textContent =
+      now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+    document.getElementById('clockTime').textContent =
+      now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  }
+  tick();
+  clockInterval = setInterval(tick, 1000);
+}
+
+/* ════════════════════════════════════════
+   USER INFO
+════════════════════════════════════════ */
+async function loadUserInfo() {
+  try {
+    const res  = await fetch('/api/me');
+    const data = await res.json();
+    if (data.success) {
+      const u    = data.user;
+      const name = u.name || 'Lecturer';
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+
+      document.getElementById('userName').textContent    = name;
+      document.getElementById('userRole').textContent    = u.role || 'Lecturer';
+      document.getElementById('welcomeName').textContent = name.split(' ')[0];
+
+      const av = document.getElementById('userAvatar');
+      if (u.picture_url) {
+        av.innerHTML = `<img src="${u.picture_url}?t=${Date.now()}" alt="${name}">`;
+      } else {
+        av.textContent = initials;
+      }
+      // sync modal preview initials for when no photo is set
+      const prev = document.getElementById('photoPreview');
+      if (prev && !u.picture_url) prev.textContent = initials;
+
+      if (u.role === 'header') {
+        document.getElementById('adminSep').classList.remove('hidden');
+        document.getElementById('navLecturers').classList.remove('hidden');
+        document.getElementById('navSchedule').classList.remove('hidden');
+        document.getElementById('actionOverrideClass').classList.remove('hidden');
+      }
+    }
+  } catch {}
+}
+
+/* ════════════════════════════════════════
+   STATS — from real API
+════════════════════════════════════════ */
+async function loadStats() {
+  try {
+    // Students
+    const sfRes  = await fetch('/api/students?per_page=500');
+    const sfData = await sfRes.json();
+    const allStudents = sfData.students || [];
+    const faceRegTotal = allStudents.filter(s => s.face_registered).length;
+    const faceRegPct   = sfData.total > 0 ? Math.round((faceRegTotal / sfData.total) * 100) : 0;
+
+    document.getElementById('statStudents').textContent = sfData.total || 0;
+    document.getElementById('subStudents').textContent  = `${faceRegTotal} face registered`;
+    document.getElementById('trendStudents').textContent = `${faceRegPct}% enrolled`;
+    document.getElementById('trendStudents').className  = 'stat-trend flat';
+    document.getElementById('navClassBadge').textContent = '4';
+
+    // Attendance today
+    const aRes  = await fetch('/api/attendance/today/summary');
+    const aData = await aRes.json();
+
+    if (aData.success) {
+      const presentCount = aData.present_count || 0;
+      const lateCount    = aData.late_count    || 0;
+      const absent = Math.max(0, (sfData.total || 0) - presentCount);
+
+      document.getElementById('statPresent').textContent = presentCount;
+      document.getElementById('subPresent').textContent  =
+        `${absent} absent · ${aData.date || todayStr()}`;
+
+      document.getElementById('statLate').textContent = lateCount;
+
+      const pct = sfData.total > 0 ? Math.round((presentCount / sfData.total) * 100) : 0;
+      document.getElementById('trendPresent').textContent = `${pct}%`;
+      document.getElementById('trendPresent').className   = pct >= 80 ? 'stat-trend up' : 'stat-trend down';
+    }
+
+  } catch (e) {
+    ['statStudents','statPresent','statLate'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    showToast('Could not load stats', 'error');
+  }
+}
+
+/* ════════════════════════════════════════
+   HEALTH CHECK
+════════════════════════════════════════ */
+async function loadHealth() {
+  try {
+    const res  = await fetch('/health');
+    const data = await res.json();
+
+    const db  = data.database === 'connected';
+    const rd  = data.redis    === 'connected';
+    const fm  = data.face_model === 'loaded';
+
+    document.getElementById('sysFlask').textContent    = 'Online';
+    document.getElementById('sysFlask').className      = 'sys-status-row-val ok';
+
+    document.getElementById('sysPg').textContent       = db ? 'Connected' : 'Error';
+    document.getElementById('sysPg').className         = `sys-status-row-val ${db ? 'ok' : 'err'}`;
+
+    document.getElementById('sysRedis').textContent    = rd ? 'Connected' : 'Error';
+    document.getElementById('sysRedis').className      = `sys-status-row-val ${rd ? 'ok' : 'err'}`;
+
+    document.getElementById('sysFaceModel').textContent = fm ? 'Loaded' : 'Not loaded';
+    document.getElementById('sysFaceModel').className   = `sys-status-row-val ${fm ? 'ok' : 'warn'}`;
+
+  } catch {
+    document.getElementById('sysFlask').textContent = 'Offline';
+    document.getElementById('sysFlask').className   = 'sys-status-row-val err';
+  }
+}
+
+/* ════════════════════════════════════════
+   LIVE FEED
+════════════════════════════════════════ */
+async function loadFeed() {
+  try {
+    const res  = await fetch('/api/attendance/live');
+    const data = await res.json();
+
+    const container = document.getElementById('activityList');
+    const items     = data.feed || [];
+
+    if (items.length === 0) {
+      container.innerHTML = `
+        <div class="activity-empty">
+          <div style="font-size:24px;margin-bottom:8px">👁</div>
+          <div>Waiting for face recognitions…</div>
+          <div style="margin-top:4px;font-size:10px;color:var(--text3)">
+            Face processor will update this in real-time
+          </div>
+        </div>`;
+      return;
+    }
+
+    const icons = {
+      present: { bg: 'var(--green-dim)', icon: '✓', color: 'var(--green)' },
+      late:    { bg: 'var(--yellow-dim)', icon: '⏰', color: 'var(--yellow)' },
+      default: { bg: 'var(--accent-dim)', icon: '👤', color: 'var(--accent)' },
+    };
+
+    container.innerHTML = items.slice(0, 10).map(r => {
+      const late   = isLate(r.timestamp);
+      const style  = late ? icons.late : icons.present;
+      const timeStr = r.timestamp
+        ? new Date(r.timestamp).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' })
+        : '—';
+      const conf   = r.confidence != null ? Math.round(r.confidence * 100) + '%' : '';
+      const thumb  = r.picture
+        ? `<img src="${r.picture}" style="width:100%;height:100%;object-fit:cover;border-radius:8px"
+               onerror="this.style.display='none'" />`
+        : style.icon;
+
+      return `
+        <div class="activity-item">
+          <div class="activity-icon" style="background:${style.bg};color:${style.color}">
+            ${thumb}
+          </div>
+          <div class="activity-body">
+            <div class="activity-title">${r.name_en || r.student_id}</div>
+            <div class="activity-meta">${r.camera_id || ''}${conf ? ' · ' + conf : ''} · ${late ? 'Late' : 'Present'}</div>
+          </div>
+          <div class="activity-time">${timeStr}</div>
+        </div>`;
+    }).join('');
+
+  } catch {
+    document.getElementById('activityList').innerHTML =
+      '<div class="activity-empty">Could not load feed</div>';
+  }
+}
+
+/* ════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════ */
+function isLate(ts) {
+  if (!ts) return false;
+  const d = new Date(ts);
+  return d.getHours() > LATE_CUTOFF_H ||
+        (d.getHours() === LATE_CUTOFF_H && d.getMinutes() > LATE_CUTOFF_M);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  el.className = `toast ${type}`;
+  clearTimeout(toastTimer);
+  setTimeout(() => el.classList.add('show'), 10);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+/* ════════════════════════════════════════
+   MOBILE SIDEBAR
+════════════════════════════════════════ */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+/* ════════════════════════════════════════
+   LOGOUT
+════════════════════════════════════════ */
+/* ════════════════════════════════════════
+   PROFILE PHOTO MODAL
+════════════════════════════════════════ */
+let _photoFile = null;
+
+function openPhotoModal() {
+  _photoFile = null;
+  document.getElementById('pmSaveBtn').disabled = true;
+  document.getElementById('photoFileName').textContent = 'Click to select photo (JPEG / PNG / WebP, max 5 MB)';
+  document.getElementById('photoFileInput').value = '';
+
+  // sync preview with current avatar state
+  const av   = document.getElementById('userAvatar');
+  const prev = document.getElementById('photoPreview');
+  const img  = av.querySelector('img');
+  prev.innerHTML = img
+    ? `<img src="${img.src}" alt="">`
+    : av.textContent;
+
+  document.getElementById('photoModalBackdrop').classList.add('open');
+}
+
+function closePhotoModal(e) {
+  if (e && e.target !== document.getElementById('photoModalBackdrop')) return;
+  document.getElementById('photoModalBackdrop').classList.remove('open');
+}
+
+function previewPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  _photoFile = file;
+  document.getElementById('photoFileName').textContent = file.name;
+  document.getElementById('pmSaveBtn').disabled = false;
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById('photoPreview').innerHTML = `<img src="${ev.target.result}" alt="">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function savePhoto() {
+  if (!_photoFile) return;
+  const btn = document.getElementById('pmSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  const form = new FormData();
+  form.append('picture', _photoFile);
+
+  try {
+    const res  = await fetch('/api/me/photo', { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.success) {
+      // Update sidebar avatar immediately
+      const av = document.getElementById('userAvatar');
+      av.innerHTML = `<img src="${data.picture_url}?t=${Date.now()}" alt="">`;
+      document.getElementById('photoModalBackdrop').classList.remove('open');
+      showToast('Profile photo updated', 'success');
+    } else {
+      showToast(data.message || 'Upload failed', 'error');
+    }
+  } catch {
+    showToast('Network error', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save';
+  }
+}
+
+/* ════════════════════════════════════════
+   LOGOUT
+════════════════════════════════════════ */
+function logout() {
+  if (confirm('Are you sure you want to log out?')) {
+    fetch('/api/logout', { method: 'POST' })
+      .finally(() => {
+        localStorage.clear();
+        window.location.href = 'index.html';
+      });
+  }
+}
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>

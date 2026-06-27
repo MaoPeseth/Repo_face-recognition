@@ -1,0 +1,120 @@
+# Cloud Run Service Configuration Template
+# This file documents the environment variables needed for Cloud Run deployment
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: face-recognition-api
+  namespace: default
+spec:
+  template:
+    spec:
+      serviceAccountName: face-recognition-api
+      containers:
+        - image: gcr.io/PROJECT_ID/face-recognition-api:latest
+          ports:
+            - containerPort: 8080
+          env:
+            # ══════════════════════════════════════════════════════════════
+            # PRODUCTION CONFIGURATION (from Secret Manager)
+            # ══════════════════════════════════════════════════════════════
+            - name: FLASK_ENV
+              value: "production"
+
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: flask-secret-key
+                  key: latest
+
+            # ══════════════════════════════════════════════════════════════
+            # DATABASE (Cloud SQL)
+            # ══════════════════════════════════════════════════════════════
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: cloudsql-instance
+                  key: host
+
+            - name: DB_PORT
+              value: "5432"
+
+            - name: DB_NAME
+              value: "face_recognition"
+
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: cloudsql-credentials
+                  key: username
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cloudsql-credentials
+                  key: password
+
+            # ══════════════════════════════════════════════════════════════
+            # REDIS (Cloud Memorystore)
+            # ══════════════════════════════════════════════════════════════
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: redis-memorystore
+                  key: host
+
+            - name: REDIS_PORT
+              value: "6379"
+
+            # ══════════════════════════════════════════════════════════════
+            # FACE RECOGNITION SETTINGS
+            # ══════════════════════════════════════════════════════════════
+            - name: SIMILARITY_THRESHOLD
+              value: "0.40"
+
+            - name: LATE_GRACE_MINUTES
+              value: "15"
+
+            # ══════════════════════════════════════════════════════════════
+            # SECURITY
+            # ══════════════════════════════════════════════════════════════
+            - name: SESSION_COOKIE_SECURE
+              value: "true"
+
+            - name: SESSION_COOKIE_SAMESITE
+              value: "Strict"
+
+            - name: SESSION_COOKIE_HTTPONLY
+              value: "true"
+
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+        # Cloud SQL Proxy sidecar (for secure database connection)
+        - image: gcr.io/cloudsql-docker/cloud-sql-proxy:1.33.2
+          name: cloud-sql-proxy
+          args:
+            - "PROJECT_ID:REGION:INSTANCE_NAME"
+            - "--port=5432"
+          securityContext:
+            runAsNonRoot: true
+          resources:
+            limits:
+              cpu: "0.5"
+              memory: "128Mi"

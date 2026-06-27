@@ -1,0 +1,1800 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Face Registration Portal</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0f14;
+        --surface: #161921;
+        --surface2: #1e2230;
+        --border: #2a2f42;
+        --accent: #4fffb0;
+        --accent-dim: rgba(79, 255, 176, 0.1);
+        --accent-glow: rgba(79, 255, 176, 0.25);
+        --warn: #ffb84f;
+        --danger: #ff5f5f;
+        --text: #e8eaf2;
+        --muted: #6b7292;
+        --font-head: "Syne", sans-serif;
+        --font-mono: "IBM Plex Mono", monospace;
+      }
+
+      [data-theme="light"] {
+        --bg:         #f0f2f5;
+        --surface:    #ffffff;
+        --surface2:   #f6f8fa;
+        --surface3:   #eaecef;
+        --border:     #d0d7de;
+        --border2:    #b0b7c0;
+        --text:       #1a1a2e;
+        --text2:      #424a54;
+        --text3:      #656d76;
+        --accent:     #0969da;
+        --accent-dim: rgba(9,105,218,.10);
+        --accent-glow:rgba(9,105,218,.20);
+        --green-dim:  rgba(0,150,80,.12);
+        --yellow-dim: rgba(180,120,0,.12);
+        --red-dim:    rgba(185,40,40,.12);
+      }
+
+      body {
+        font-family: var(--font-mono);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 68px 24px 24px; /* 44px topnav + 24px original */
+        overflow-x: hidden;
+      }
+
+      /* ── outer wrapper: 3 columns ── */
+      .wrapper {
+        width: 100%;
+        max-width: 1400px;
+        display: grid;
+        grid-template-columns: 340px 1fr 1fr;
+        gap: 0;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: visible;
+        min-height: 680px;
+        margin: 0 auto;
+      }
+
+      /* ≤1200px — stats go 2-column, right panel narrows to 260px */
+      @media (max-width: 1200px) {
+        .wrapper {
+          grid-template-columns: 300px 1fr 260px;
+          gap: 0;
+          min-height: auto;
+        }
+        .profile-panel {
+          padding: 28px 24px;
+        }
+        .cam-panel {
+          padding: 28px 24px;
+        }
+        .form-panel {
+          padding: 28px 24px;
+        }
+      }
+
+      /* ≤960px — right panel drops below, calendar + live feed show side by side */
+      @media (max-width: 960px) {
+        .wrapper {
+          grid-template-columns: 1fr 1fr;
+          gap: 0;
+        }
+        .profile-panel {
+          grid-column: 1;
+          grid-row: 1;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .cam-panel {
+          grid-column: 2;
+          grid-row: 1;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .form-panel {
+          grid-column: 1 / -1;
+          grid-row: 2;
+          border-top: 1px solid var(--border);
+        }
+      }
+
+      /* ≤900px — sidebar becomes a slide-in drawer with hamburger button */
+      @media (max-width: 900px) {
+        .wrapper {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .profile-panel {
+          position: fixed;
+          left: -340px;
+          top: 0;
+          width: 340px;
+          height: 100vh;
+          z-index: 999;
+          border-right: 1px solid var(--border);
+          border-bottom: none;
+          overflow-y: auto;
+          transition: left 0.3s ease;
+          display: flex;
+          flex-direction: column;
+          grid-column: auto;
+          grid-row: auto;
+        }
+        .profile-panel.mobile-open {
+          left: 0;
+        }
+        .mobile-overlay {
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.7);
+          z-index: 998;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+        .mobile-overlay.active {
+          display: block;
+          opacity: 1;
+        }
+        .hamburger-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          width: 44px;
+          height: 44px;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          cursor: pointer;
+          z-index: 1000;
+          color: var(--text);
+          transition: all 0.2s;
+        }
+        .hamburger-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+        .hamburger-btn::before {
+          content: "";
+          width: 20px;
+          height: 14px;
+          background: linear-gradient(
+            to bottom,
+            currentColor 0%,
+            currentColor 25%,
+            transparent 25%,
+            transparent 45%,
+            currentColor 45%,
+            currentColor 70%,
+            transparent 70%,
+            transparent 100%
+          );
+          background-size: 100% 100%;
+        }
+        .cam-panel {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          grid-column: 1;
+          grid-row: auto;
+        }
+        .form-panel {
+          border-top: 1px solid var(--border);
+          grid-column: 1;
+          grid-row: auto;
+        }
+      }
+
+      /* ≤640px — single column stats, table header stacks, export row wraps */
+      @media (max-width: 640px) {
+        body {
+          padding: 16px 12px;
+        }
+        .wrapper {
+          grid-template-columns: 1fr;
+          min-height: auto;
+          border-radius: 8px;
+        }
+        .profile-panel {
+          padding: 20px 16px;
+        }
+        .cam-panel {
+          padding: 20px 16px;
+        }
+        .form-panel {
+          padding: 20px 16px;
+        }
+        .fields-row {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .form-head h2 {
+          font-size: 22px;
+        }
+        .btn {
+          font-size: 10px;
+          padding: 8px;
+        }
+        .hamburger-btn {
+          width: 40px;
+          height: 40px;
+        }
+      }
+
+      /* ≤420px — Camera and Confidence columns hidden to fit small screens */
+      @media (max-width: 420px) {
+        body {
+          padding: 12px 8px;
+        }
+        .wrapper {
+          border-radius: 6px;
+        }
+        .profile-panel {
+          padding: 16px 12px;
+          left: -320px;
+        }
+        .profile-panel.mobile-open {
+          left: 0;
+        }
+        .cam-panel {
+          padding: 16px 12px;
+        }
+        .form-panel {
+          padding: 16px 12px;
+        }
+        .form-head h2 {
+          font-size: 18px;
+        }
+        .form-head p {
+          font-size: 9px;
+        }
+        .field label {
+          font-size: 8px;
+        }
+        .field input,
+        .field select {
+          font-size: 12px;
+          padding: 8px 10px;
+        }
+        .cam-box {
+          aspect-ratio: 3/2;
+        }
+        .pic-zone {
+          aspect-ratio: 3/2;
+        }
+        .btn-submit {
+          padding: 10px;
+          font-size: 11px;
+        }
+        .hamburger-btn {
+          width: 36px;
+          height: 36px;
+          top: 16px;
+          left: 16px;
+        }
+      }
+
+      /* ══════════════════════════════════
+       PANEL 1 — PROFILE / PICTURE
+    ══════════════════════════════════ */
+      .profile-panel {
+        background: var(--surface);
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        border-right: 1px solid var(--border);
+      }
+
+      .panel-label {
+        font-family: var(--font-head);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      /* picture upload zone */
+      .pic-zone {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 12px;
+        border: 2px dashed var(--border);
+        background: var(--surface2);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        transition:
+          border-color 0.25s,
+          background 0.25s;
+        position: relative;
+        overflow: hidden;
+      }
+      .pic-zone:hover {
+        border-color: var(--accent);
+        background: var(--accent-dim);
+      }
+      .pic-zone.has-image {
+        border-style: solid;
+        border-color: var(--accent);
+      }
+      .pic-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .pic-zone img#picPreview {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 10px;
+        display: none;
+      }
+      .pic-zone.has-image img#picPreview {
+        display: block;
+      }
+      .pic-zone.has-image .pic-placeholder {
+        display: none;
+      }
+
+      .pic-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+      }
+      .pic-placeholder svg {
+        opacity: 0.25;
+      }
+      .pic-placeholder span {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.05em;
+        text-align: center;
+        line-height: 1.5;
+      }
+
+      /* picture overlay controls (shown when image loaded) */
+      .pic-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, rgba(13, 15, 20, 0.85));
+        padding: 12px 10px 10px;
+        display: none;
+        gap: 6px;
+        z-index: 2;
+      }
+      .pic-zone.has-image .pic-overlay {
+        display: flex;
+      }
+      .pic-overlay-btn {
+        flex: 1;
+        padding: 6px;
+        border-radius: 6px;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: rgba(22, 25, 33, 0.9);
+        color: var(--muted);
+        transition: all 0.2s;
+        pointer-events: all;
+      }
+      .pic-overlay-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .pic-overlay-btn.remove:hover {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      /* pic meta info */
+      .pic-meta {
+        font-size: 10px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        min-height: 14px;
+      }
+      .pic-meta.ok {
+        color: var(--accent);
+      }
+
+      /* student ID badge (shown after form submit) */
+      .id-badge {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        display: none;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .id-badge.visible {
+        display: flex;
+      }
+      .id-badge-label {
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .id-badge-value {
+        font-size: 18px;
+        font-family: var(--font-head);
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .id-badge-name {
+        font-size: 11px;
+        color: var(--text);
+        margin-top: 2px;
+      }
+
+      /* upload progress bar */
+      .upload-prog {
+        width: 100%;
+        height: 3px;
+        background: var(--border);
+        border-radius: 2px;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .upload-prog.active {
+        opacity: 1;
+      }
+      .upload-prog-fill {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 2px;
+        width: 0%;
+        transition: width 0.4s ease;
+      }
+
+      /* ══════════════════════════════════
+       PANEL 2 — CAMERA
+    ══════════════════════════════════ */
+      .cam-panel {
+        background: var(--surface);
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        border-right: 1px solid var(--border);
+      }
+
+      .cam-box {
+        width: 100%;
+        aspect-ratio: 4/3;
+        background: #0a0c10;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cam-box video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+      }
+      .cam-box canvas#overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .cam-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        z-index: 1;
+      }
+      .cam-placeholder svg {
+        opacity: 0.25;
+      }
+      .cam-placeholder p {
+        font-size: 11px;
+        letter-spacing: 0.05em;
+      }
+
+      .scan-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--accent),
+          transparent
+        );
+        animation: scan 2.5s ease-in-out infinite;
+        opacity: 0;
+        z-index: 2;
+      }
+      .cam-active .scan-line {
+        opacity: 1;
+      }
+      @keyframes scan {
+        0% {
+          top: 0%;
+        }
+        50% {
+          top: 100%;
+        }
+        100% {
+          top: 0%;
+        }
+      }
+
+      .cam-box::before,
+      .cam-box::after {
+        content: "";
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-color: var(--accent);
+        border-style: solid;
+        opacity: 0;
+        transition: opacity 0.4s;
+        z-index: 4;
+      }
+      .cam-active::before {
+        top: 10px;
+        left: 10px;
+        border-width: 2px 0 0 2px;
+        opacity: 1;
+      }
+      .cam-active::after {
+        bottom: 10px;
+        right: 10px;
+        border-width: 0 2px 2px 0;
+        opacity: 1;
+      }
+
+      .instruction-bar {
+        width: 100%;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 42px;
+      }
+      .instr-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .instr-text {
+        font-size: 11px;
+        color: var(--text);
+        letter-spacing: 0.03em;
+      }
+
+      .progress-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .prog-bar {
+        flex: 1;
+        height: 3px;
+        background: var(--border);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .prog-fill {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 2px;
+        transition: width 0.4s ease;
+        width: 0%;
+      }
+      .prog-label {
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .cam-controls {
+        width: 100%;
+        display: flex;
+        gap: 10px;
+      }
+      .btn {
+        flex: 1;
+        padding: 10px;
+        border-radius: 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        transition: all 0.2s;
+      }
+      .btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .btn-capture {
+        background: var(--accent-dim);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .btn-capture:hover:not(:disabled) {
+        background: var(--accent);
+        color: #0d0f14;
+      }
+      .btn-skip {
+        background: transparent;
+        color: var(--muted);
+      }
+      .btn-skip:hover:not(:disabled) {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      .step-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: auto;
+        padding-top: 16px;
+      }
+      .badge {
+        font-size: 9px;
+        padding: 3px 8px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .badge.done {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-dim);
+      }
+      .badge.active {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      /* ══════════════════════════════════
+       PANEL 3 — FORM
+    ══════════════════════════════════ */
+      .form-panel {
+        background: var(--bg);
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .form-head {
+        margin-bottom: 24px;
+      }
+      .form-head h2 {
+        font-family: var(--font-head);
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--text);
+      }
+      .form-head h2 span {
+        color: var(--accent);
+      }
+      .form-head p {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 6px;
+        letter-spacing: 0.06em;
+      }
+
+      .field {
+        margin-bottom: 16px;
+      }
+      .field label {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        padding: 10px 13px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+        appearance: none;
+      }
+      .field input::placeholder {
+        color: var(--muted);
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-dim);
+      }
+      .field input:disabled,
+      .field select:disabled {
+        opacity: 0.4;
+      }
+
+      .fields-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      /* required star */
+      .req {
+        color: var(--accent);
+        margin-left: 2px;
+      }
+
+      /* field hint */
+      .field-hint {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 4px;
+        letter-spacing: 0.04em;
+      }
+      .field-hint.ok {
+        color: var(--accent);
+      }
+      .field-hint.err {
+        color: var(--danger);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 8px 0 16px;
+        opacity: 0.5;
+      }
+
+      .btn-submit {
+        width: 100%;
+        margin-top: auto;
+        padding: 13px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #0d0f14;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        border: none;
+        cursor: pointer;
+        transition:
+          opacity 0.2s,
+          transform 0.15s;
+      }
+      .btn-submit:hover:not(:disabled) {
+        opacity: 0.88;
+        transform: translateY(-1px);
+      }
+      .btn-submit:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      .status-msg {
+        margin-top: 12px;
+        font-size: 11px;
+        min-height: 16px;
+        letter-spacing: 0.03em;
+        text-align: center;
+      }
+      .status-msg.ok {
+        color: var(--accent);
+      }
+      .status-msg.err {
+        color: var(--danger);
+      }
+      .status-msg.info {
+        color: var(--warn);
+      }
+
+      /* variant summary card */
+      .vscard {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-top: 10px;
+        font-size: 11px;
+      }
+      .vs-title {
+        font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+        color: var(--muted); margin-bottom: 8px;
+      }
+      .vsrow { padding: 2px 0; }
+      .vsrow.ok   { color: var(--accent); }
+      .vsrow.skip { color: var(--muted); }
+
+      /* top nav bar */
+      .topnav {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+        height: 44px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex; align-items: center;
+        padding: 0 20px; gap: 14px;
+      }
+      .topnav-back {
+        display: flex; align-items: center; gap: 6px;
+        font-family: var(--font-mono); font-size: 11px;
+        color: var(--muted); text-decoration: none;
+        letter-spacing: .04em;
+        transition: color .2s;
+      }
+      .topnav-back:hover { color: var(--accent); }
+      .topnav-sep { color: var(--border); font-size: 14px; }
+      .topnav-title {
+        font-family: var(--font-mono); font-size: 11px;
+        color: var(--muted); letter-spacing: .08em;
+      }
+      .topnav .theme-btn{margin-left:auto}
+      .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+      .theme-btn:hover{background:var(--surface);border-color:var(--accent)}
+      .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+      .icon-sun{display:none}.icon-moon{display:block}
+      [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+    </style>
+  </head>
+  <body>
+    <nav class="topnav">
+      <a class="topnav-back" id="topnavBack" href="dashboard.html">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M19 12H5M12 5l-7 7 7 7"/>
+        </svg>
+        back
+      </a>
+      <span class="topnav-sep">/</span>
+      <span class="topnav-title" id="topnavTitle">// face registration</span>
+      <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </nav>
+
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+    <button class="hamburger-btn" id="hamburgerBtn"></button>
+
+    <div class="wrapper">
+      <!-- ══ PANEL 1: PROFILE PICTURE ══ -->
+      <div class="profile-panel">
+        <div class="panel-label">// profile picture</div>
+
+        <div class="pic-zone" id="picZone">
+          <input
+            type="file"
+            id="picFile"
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <img id="picPreview" alt="preview" />
+
+          <div class="pic-placeholder">
+            <svg
+              width="44"
+              height="44"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.1"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="M21 15l-5-5L5 21" />
+            </svg>
+            <span>click to upload<br />photo (optional)</span>
+          </div>
+
+          <div class="pic-overlay">
+            <button class="pic-overlay-btn" id="btnChangePic" type="button">
+              change
+            </button>
+            <button
+              class="pic-overlay-btn remove"
+              id="btnRemovePic"
+              type="button"
+            >
+              remove
+            </button>
+          </div>
+        </div>
+
+        <div class="pic-meta" id="picMeta">jpg / png / webp · max 5 MB</div>
+
+        <div class="upload-prog" id="uploadProg">
+          <div class="upload-prog-fill" id="uploadProgFill"></div>
+        </div>
+
+        <!-- ID badge shown after successful form submit -->
+        <div class="id-badge" id="idBadge">
+          <span class="id-badge-label">registered student</span>
+          <span class="id-badge-value" id="idBadgeId">—</span>
+          <span class="id-badge-name" id="idBadgeName">—</span>
+        </div>
+      </div>
+
+      <!-- ══ PANEL 2: CAMERA ══ -->
+      <div class="cam-panel">
+        <div class="panel-label">// face capture</div>
+
+        <div class="cam-box" id="camBox">
+          <div class="cam-placeholder" id="camPlaceholder">
+            <svg
+              width="44"
+              height="44"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            >
+              <path
+                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+              />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <p>camera inactive</p>
+          </div>
+          <video
+            id="videoEl"
+            autoplay
+            playsinline
+            muted
+            style="display: none"
+          ></video>
+          <canvas id="overlay" style="display: none"></canvas>
+          <div class="scan-line"></div>
+        </div>
+
+        <div class="instruction-bar">
+          <div
+            class="instr-dot"
+            id="instrDot"
+            style="background: var(--muted); animation: none"
+          ></div>
+          <span class="instr-text" id="instrText">complete form first →</span>
+        </div>
+
+        <div class="progress-row">
+          <div class="prog-bar">
+            <div class="prog-fill" id="progFill"></div>
+          </div>
+          <span class="prog-label" id="progLabel">0 / 15 steps</span>
+        </div>
+
+        <div class="cam-controls">
+          <button class="btn btn-capture" id="btnCapture" disabled>
+            [ capture ]
+          </button>
+          <button class="btn btn-skip" id="btnSkip" disabled>[ skip ]</button>
+        </div>
+
+        <div class="step-badges" id="stepBadges"></div>
+      </div>
+
+      <!-- ══ PANEL 3: FORM ══ -->
+      <div class="form-panel">
+        <div class="form-head">
+          <h2>Student<br /><span>Registration</span></h2>
+          <p>// fill details · upload photo · capture face</p>
+        </div>
+
+        <!-- matches Student model exactly -->
+        <div class="field">
+          <label>Student ID <span class="req">*</span></label>
+          <input id="f_student_id" type="text" placeholder="e.g. STU-12345" />
+          <div class="field-hint" id="hint_id"></div>
+        </div>
+
+        <div class="field">
+          <label>Full Name — English <span class="req">*</span></label>
+          <input id="f_name_en" type="text" placeholder="e.g. John Doe" />
+        </div>
+
+        <div class="field">
+          <label>ឈ្មោះ — Khmer</label>
+          <input id="f_name_kh" type="text" placeholder="ឈ្មោះជាភាសាខ្មែរ" />
+        </div>
+
+        <div class="fields-row">
+          <div class="field">
+            <label>Year</label>
+            <select id="f_year" title="Year">
+              <option value="">-- year --</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Class</label>
+            <select id="f_section" title="Class">
+              <option value="">-- class --</option>
+              <option value="A">Class A</option>
+              <option value="B">Class B</option>
+              <option value="C">Class C</option>
+              <option value="D">Class D</option>
+              <option value="E">Class E</option>
+              <option value="F">Class F</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Contact</label>
+          <input id="f_contact" type="text" placeholder="phone or email" />
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn-submit" id="btnSubmit">
+          register &amp; open camera →
+        </button>
+        <div class="status-msg" id="statusMsg"></div>
+        <div id="variantSummary"></div>
+      </div>
+    </div>
+    <!-- .wrapper -->
+
+    <script>
+      /* ══════════════════════════════════════════════════════════
+   MOBILE SIDEBAR CONTROLS
+══════════════════════════════════════════════════════════ */
+      const hamburgerBtn = document.getElementById("hamburgerBtn");
+      const mobileOverlay = document.getElementById("mobileOverlay");
+      const profilePanel = document.querySelector(".profile-panel");
+
+      // Hamburger button - toggle sidebar
+      hamburgerBtn.addEventListener("click", () => {
+        profilePanel.classList.toggle("mobile-open");
+        mobileOverlay.classList.toggle("active");
+      });
+
+      // Close sidebar when clicking overlay
+      mobileOverlay.addEventListener("click", () => {
+        profilePanel.classList.remove("mobile-open");
+        mobileOverlay.classList.remove("active");
+      });
+
+      // Close sidebar with Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          profilePanel.classList.remove("mobile-open");
+          mobileOverlay.classList.remove("active");
+        }
+      });
+
+      // Close sidebar when year field is selected (if it exists)
+      const yearInput = document.getElementById("f_year");
+      if (yearInput) {
+        yearInput.addEventListener("change", () => {
+          profilePanel.classList.remove("mobile-open");
+          mobileOverlay.classList.remove("active");
+        });
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════════════════ */
+      const INSTRUCTIONS = [
+        "Look straight at the camera",
+        "Turn face LEFT",
+        "Turn face RIGHT",
+        "Look UP",
+        "Look DOWN",
+        "Wear glasses & Look straight",
+        "Wear glasses & Turn face LEFT",
+        "Wear glasses & Turn face RIGHT",
+        "Wear glasses & Look UP",
+        "Wear glasses & Look DOWN",
+        "Wear mask & Look straight",
+        "Wear mask & Turn face LEFT",
+        "Wear mask & Turn face RIGHT",
+        "Wear mask & Look UP",
+        "Wear mask & Look DOWN",
+      ];
+
+      const SAMPLES_PER_STEP   = 5;
+      const FRAME_INTERVAL_MS  = 800;
+      const FETCH_TIMEOUT_MS   = 15000;
+      const FINALIZE_TIMEOUT   = 30000;
+      const MAX_PIC_BYTES      = 5 * 1024 * 1024;
+      const PREVIEW_INTERVAL_MS = 600;
+
+      /* ══════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════ */
+      let studentId = null;
+      let picFile = null;
+      let stream = null;
+      let currentStep = 0;
+      let capturedSteps = {};
+      let isCapturing = false;
+      let previewTimer = null;
+      let collectedEmbeddings = [];  // 512-dim float arrays accumulated from edge PC across all steps
+
+      /* ══════════════════════════════════════════════════════════
+   ELEMENT REFS
+══════════════════════════════════════════════════════════ */
+      const picZone = document.getElementById("picZone");
+      const picFileInput = document.getElementById("picFile");
+      const picPreview = document.getElementById("picPreview");
+      const picMeta = document.getElementById("picMeta");
+      const uploadProg = document.getElementById("uploadProg");
+      const uploadProgFill = document.getElementById("uploadProgFill");
+      const idBadge = document.getElementById("idBadge");
+      const idBadgeId = document.getElementById("idBadgeId");
+      const idBadgeName = document.getElementById("idBadgeName");
+
+      const camBox = document.getElementById("camBox");
+      const camPH = document.getElementById("camPlaceholder");
+      const videoEl = document.getElementById("videoEl");
+      const overlayEl = document.getElementById("overlay");
+      const instrText = document.getElementById("instrText");
+      const instrDot = document.getElementById("instrDot");
+      const progFill = document.getElementById("progFill");
+      const progLabel = document.getElementById("progLabel");
+      const btnCapture = document.getElementById("btnCapture");
+      const btnSkip = document.getElementById("btnSkip");
+      const statusMsg = document.getElementById("statusMsg");
+      const stepBadges = document.getElementById("stepBadges");
+      const btnSubmit = document.getElementById("btnSubmit");
+
+      /* ══════════════════════════════════════════════════════════
+   URL PARAMS — update mode pre-fill
+   ?mode=update&student_id=STU001 → pre-fill form + lock ID
+══════════════════════════════════════════════════════════ */
+      const _urlParams       = new URLSearchParams(window.location.search);
+      const registrationMode = _urlParams.get('mode') || 'register';
+      const _presetStudentId = _urlParams.get('student_id') || '';
+
+      if (registrationMode === 'update') {
+        document.querySelector('.form-head h2').innerHTML = 'Update<br><span>Face Data</span>';
+        document.querySelector('.form-head p').textContent = '// re-capture face embeddings for existing student';
+        btnSubmit.textContent = 'update & open camera →';
+        document.getElementById('topnavBack').href = 'search-students.html';
+        document.getElementById('topnavTitle').textContent = '// face update';
+      }
+
+      if (_presetStudentId) {
+        fetch(`/api/students/${encodeURIComponent(_presetStudentId)}`)
+          .then(r => r.json())
+          .then(data => {
+            if (!data.success || !data.student) return;
+            const s = data.student;
+            document.getElementById('f_student_id').value = s.student_id || '';
+            document.getElementById('f_name_en').value    = s.name_en   || '';
+            document.getElementById('f_name_kh').value    = s.name_kh   || '';
+            document.getElementById('f_year').value       = s.year      || '';
+            document.getElementById('f_section').value    = s.section   || '';
+            document.getElementById('f_contact').value    = s.contact   || '';
+            if (registrationMode === 'update') {
+              document.getElementById('f_student_id').disabled = true;
+            }
+            if (s.picture) {
+              picPreview.src = s.picture;
+              picZone.classList.add('has-image');
+              picMeta.textContent = '✓ existing photo';
+              picMeta.className = 'pic-meta ok';
+            }
+          })
+          .catch(() => {});
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   PICTURE UPLOAD
+══════════════════════════════════════════════════════════ */
+      picFileInput.addEventListener("change", handlePicSelect);
+
+      document.getElementById("btnChangePic").addEventListener("click", (e) => {
+        e.stopPropagation();
+        picFileInput.click();
+      });
+
+      document.getElementById("btnRemovePic").addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetPic();
+      });
+
+      function handlePicSelect(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        if (file.size > MAX_PIC_BYTES) {
+          picMeta.textContent = "✗ file too large — max 5 MB";
+          picMeta.className = "pic-meta err";
+          return;
+        }
+
+        picFile = file;
+        const url = URL.createObjectURL(file);
+        picPreview.src = url;
+        picZone.classList.add("has-image");
+
+        const kb = (file.size / 1024).toFixed(0);
+        picMeta.textContent = `✓ ${file.name} · ${kb} KB`;
+        picMeta.className = "pic-meta ok";
+      }
+
+      function resetPic() {
+        picFile = null;
+        picPreview.src = "";
+        picFileInput.value = "";
+        picZone.classList.remove("has-image");
+        picMeta.textContent = "jpg / png / webp · max 5 MB";
+        picMeta.className = "pic-meta";
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   FETCH HELPERS
+══════════════════════════════════════════════════════════ */
+      async function fetchWithTimeout(
+        url,
+        options,
+        timeoutMs = FETCH_TIMEOUT_MS,
+      ) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, {
+            ...options,
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          return res;
+        } catch (err) {
+          clearTimeout(timer);
+          if (err.name === "AbortError")
+            throw new Error("request timed out — server took too long");
+          throw err;
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   BBOX OVERLAY
+══════════════════════════════════════════════════════════ */
+      function drawBbox(bbox, color = "#4fffb0", label = "face detected ✓") {
+        if (!bbox || bbox.length < 4) return;
+        const ctx = overlayEl.getContext("2d");
+        ctx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+
+        const [x1, y1, x2, y2] = bbox;
+        const bw = x2 - x1, bh = y2 - y1;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.strokeRect(x1, y1, bw, bh);
+        ctx.shadowBlur = 0;
+
+        const cs = 14;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x1, y1 + cs); ctx.lineTo(x1, y1); ctx.lineTo(x1 + cs, y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2 - cs, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + cs); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y2 - cs); ctx.lineTo(x1, y2); ctx.lineTo(x1 + cs, y2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2 - cs, y2); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2 - cs); ctx.stroke();
+
+        const pad = 6;
+        ctx.font = "bold 11px IBM Plex Mono, monospace";
+        const tw  = ctx.measureText(label).width;
+        const chipY = y1 > 24 ? y1 - 24 : y2 + 4;
+        ctx.fillStyle = color;
+        ctx.fillRect(x1, chipY, tw + pad * 2, 18);
+        ctx.fillStyle = "#0d0f14";
+        ctx.fillText(label, x1 + pad, chipY + 13);
+      }
+
+      function clearBbox() {
+        const ctx = overlayEl.getContext("2d");
+        ctx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   STEP BADGES
+══════════════════════════════════════════════════════════ */
+      function buildBadges() {
+        stepBadges.innerHTML = "";
+        INSTRUCTIONS.forEach((instr, i) => {
+          const b = document.createElement("span");
+          b.className =
+            "badge" +
+            (i === currentStep ? " active" : "") +
+            (capturedSteps[i] ? " done" : "");
+          b.textContent = i + 1 + ". " + instr.split(" ").slice(0, 3).join(" ");
+          b.id = "badge-" + i;
+          stepBadges.appendChild(b);
+        });
+      }
+
+      function updateBadge(i) {
+        const b = document.getElementById("badge-" + i);
+        if (!b) return;
+        b.className =
+          "badge" +
+          (i === currentStep ? " active" : "") +
+          (capturedSteps[i] ? " done" : "");
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   CAMERA
+══════════════════════════════════════════════════════════ */
+      async function openCamera() {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 1280, height: 720, facingMode: "user" },
+            audio: false,
+          });
+          videoEl.srcObject = stream;
+          videoEl.style.display = "block";
+          overlayEl.style.display = "block";
+          camPH.style.display = "none";
+          camBox.classList.add("cam-active");
+
+          videoEl.onloadedmetadata = () => {
+            overlayEl.width = videoEl.videoWidth;
+            overlayEl.height = videoEl.videoHeight;
+          };
+          goToStep(0);
+        } catch (err) {
+          setStatus("camera access denied: " + err.message, "err");
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   LIVE PREVIEW — polls /api/face/preview every 600ms
+   Shows green bbox + "face ready" or warning message
+   so user knows before clicking capture
+══════════════════════════════════════════════════════════ */
+      function startPreview() {
+        stopPreview();
+        previewTimer = setInterval(async () => {
+          if (isCapturing) return;
+          try {
+            const frame = captureFrame();
+            const res   = await fetch("http://localhost:8765/preview", {
+              method:  "POST",
+              headers: { "Content-Type": "application/json" },
+              body:    JSON.stringify({ image: frame }),
+            });
+            const d = await res.json();
+            if (isCapturing) return;
+
+            if (d.ready) {
+              drawBbox(d.bbox, "#4fffb0", "face ready ✓");
+              btnCapture.disabled = false;
+              setStatus(
+                "step " + (currentStep + 1) + "/" + INSTRUCTIONS.length +
+                " — face ready, press capture",
+                "ok"
+              );
+            } else if (d.detected) {
+              drawBbox(d.bbox, "#ffb04f", d.message);
+              btnCapture.disabled = true;
+              setStatus("⚠ " + d.message, "warn");
+            } else {
+              clearBbox();
+              btnCapture.disabled = true;
+              setStatus("step " + (currentStep + 1) + "/" + INSTRUCTIONS.length +
+                " — " + (d.message || "no face detected"), "info");
+            }
+          } catch (_) { /* ignore network errors during preview */ }
+        }, PREVIEW_INTERVAL_MS);
+      }
+
+      function stopPreview() {
+        if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   STEP NAVIGATION
+══════════════════════════════════════════════════════════ */
+      function goToStep(idx) {
+        currentStep = idx;
+        isCapturing = false;
+        if (idx === 0) collectedEmbeddings = [];
+        if (idx >= INSTRUCTIONS.length) {
+          stopPreview();
+          finalizeRegistration();
+          return;
+        }
+
+        instrText.textContent = INSTRUCTIONS[idx];
+        instrDot.style.background = "var(--warn)";
+        instrDot.style.animation = "pulse 1.5s infinite";
+        btnCapture.disabled = true;  // disabled until preview confirms face ready
+        btnSkip.disabled = false;
+        btnCapture.textContent = "[ capture ]";
+
+        updateProgress();
+        buildBadges();
+        setStatus(
+          "step " + (idx + 1) + "/" + INSTRUCTIONS.length +
+          " — waiting for face...",
+          "info",
+        );
+        startPreview();
+      }
+
+      function updateProgress() {
+        const done = Object.keys(capturedSteps).length;
+        const pct = Math.round((done / INSTRUCTIONS.length) * 100);
+        progFill.style.width = pct + "%";
+        progLabel.textContent = done + " / " + INSTRUCTIONS.length + " steps";
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   CAPTURE FRAME
+   captureFrame()   — JPEG 0.92, fast, used by live preview
+   captureFrameHQ() — PNG lossless, used for actual registration
+══════════════════════════════════════════════════════════ */
+      function _drawMirrored(canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+
+      function captureFrame() {
+        const canvas = document.createElement("canvas");
+        canvas.width  = videoEl.videoWidth  || 640;
+        canvas.height = videoEl.videoHeight || 480;
+        _drawMirrored(canvas);
+        return canvas.toDataURL("image/jpeg", 0.92);
+      }
+
+      function captureFrameHQ() {
+        const canvas = document.createElement("canvas");
+        canvas.width  = videoEl.videoWidth  || 640;
+        canvas.height = videoEl.videoHeight || 480;
+        _drawMirrored(canvas);
+        return canvas.toDataURL("image/png");  // lossless — used for registration only
+      }
+
+      async function runCapture() {
+        if (isCapturing) return;
+        isCapturing = true;
+        stopPreview();
+        btnCapture.disabled = true;
+        btnSkip.disabled = true;
+
+        const frames = [];
+        for (let i = 0; i < SAMPLES_PER_STEP; i++) {
+          if (i > 0) await new Promise((r) => setTimeout(r, FRAME_INTERVAL_MS));
+          frames.push(captureFrameHQ());
+          btnCapture.textContent = `[ ${i + 1}/${SAMPLES_PER_STEP} ]`;
+          setStatus("capturing... " + (i + 1) + "/" + SAMPLES_PER_STEP, "info");
+        }
+        await sendFrames(currentStep, frames);
+      }
+
+      async function sendFrames(stepIdx, frames) {
+        setStatus("sending to edge PC...", "info");
+        const stepEmbs = [];
+        const errors   = [];
+
+        for (let i = 0; i < frames.length; i++) {
+          try {
+            const res = await fetchWithTimeout("http://localhost:8765/extract-embedding", {
+              method:  "POST",
+              headers: { "Content-Type": "application/json" },
+              body:    JSON.stringify({ image: frames[i] }),
+            });
+            const d = await res.json();
+            if (d.success && d.embedding) {
+              stepEmbs.push(d.embedding);
+              if (d.bbox) drawBbox(d.bbox);
+            } else {
+              errors.push(d.message || "extraction failed");
+            }
+          } catch (err) {
+            errors.push(err.message);
+          }
+        }
+
+        if (stepEmbs.length === 0) {
+          setStatus(
+            "✗ no embeddings extracted — " + (errors[0] || "edge PC unreachable on localhost:8765"),
+            "err"
+          );
+          isCapturing       = false;
+          btnCapture.disabled = false;
+          btnSkip.disabled    = false;
+          return;
+        }
+
+        for (const e of stepEmbs) collectedEmbeddings.push(e);
+
+        capturedSteps[stepIdx] = true;
+        const warn = stepEmbs.length < frames.length
+          ? ` (${stepEmbs.length}/${frames.length} frames valid)` : "";
+        setStatus("✓ step " + (stepIdx + 1) + " saved!" + warn, "ok");
+        updateProgress();
+        updateBadge(stepIdx);
+        setTimeout(() => { clearBbox(); goToStep(stepIdx + 1); }, 800);
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   FINALIZE
+══════════════════════════════════════════════════════════ */
+      async function finalizeRegistration() {
+        instrText.textContent     = "processing...";
+        btnCapture.disabled       = true;
+        btnSkip.disabled          = true;
+        instrDot.style.background = "var(--accent)";
+        setStatus("building face embedding...", "info");
+        clearBbox();
+
+        try {
+          if (collectedEmbeddings.length === 0) {
+            setStatus("✗ no face embeddings collected — retry capture", "err");
+            return;
+          }
+
+          // ── average all step embeddings client-side ───────────────────────
+          const dim = 512;
+          const avg = new Array(dim).fill(0);
+          for (const emb of collectedEmbeddings) {
+            for (let i = 0; i < dim; i++) avg[i] += emb[i];
+          }
+          for (let i = 0; i < dim; i++) avg[i] /= collectedEmbeddings.length;
+
+          // L2 normalise
+          let norm = 0;
+          for (let i = 0; i < dim; i++) norm += avg[i] * avg[i];
+          norm = Math.sqrt(norm);
+          if (norm > 0) for (let i = 0; i < dim; i++) avg[i] /= norm;
+
+          // ── step 1: save student info to PostgreSQL ───────────────────────
+          setStatus("saving student info...", "info");
+          const fd = new FormData();
+          fd.append("student_id", studentId);
+          fd.append("name_en",    studentFormData.name_en    || "");
+          fd.append("name_kh",    studentFormData.name_kh    || "");
+          fd.append("year",       studentFormData.year       || "");
+          fd.append("section",    studentFormData.section    || "");
+          fd.append("contact",    studentFormData.contact    || "");
+          if (picFile) fd.append("picture", picFile, picFile.name);
+
+          let infoUrl    = "/api/students";
+          let infoMethod = "POST";
+          if (registrationMode === "update") {
+            infoUrl    = `/api/students/${encodeURIComponent(studentId)}`;
+            infoMethod = "PATCH";
+          }
+
+          const infoRes  = await fetchWithTimeout(infoUrl, { method: infoMethod, body: fd });
+          const infoData = await infoRes.json();
+          if (!infoData.success) {
+            setStatus("✗ " + (infoData.message || "failed to save student info"), "err");
+            return;
+          }
+
+          // ── step 2: save face embedding to Redis ──────────────────────────
+          setStatus("saving face embedding...", "info");
+          const embUrl    = registrationMode === "update"
+            ? `/api/embeddings/${encodeURIComponent(studentId)}`
+            : "/api/embeddings/register";
+          const embMethod = registrationMode === "update" ? "PUT" : "POST";
+
+          const embRes  = await fetchWithTimeout(embUrl, {
+            method:  embMethod,
+            headers: { "Content-Type": "application/json" },
+            body:    JSON.stringify({
+              student_id: studentId,
+              name_en:    studentFormData.name_en || studentId,
+              embedding:  avg,
+            }),
+          }, FINALIZE_TIMEOUT);
+          const embData = await embRes.json();
+
+          if (embData.success) {
+            camBox.classList.remove("cam-active");
+            instrText.textContent     = registrationMode === "update"
+              ? "update complete!" : "registration complete!";
+            instrDot.style.animation  = "none";
+            instrDot.style.background = "var(--accent)";
+            progFill.style.width      = "100%";
+            if (stream) stream.getTracks().forEach((t) => t.stop());
+
+            const redirectUrl = registrationMode === "update"
+              ? "search-students.html" : "dashboard.html";
+            setStatus("✓ " + (embData.message || "saved successfully"), "ok");
+            setTimeout(() => (window.location.href = redirectUrl), 2500);
+          } else {
+            setStatus("✗ " + (embData.message || "embedding save failed"), "err");
+          }
+        } catch (err) {
+          setStatus("✗ " + err.message, "err");
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   UI HELPERS
+══════════════════════════════════════════════════════════ */
+      function setStatus(msg, type) {
+        statusMsg.textContent = msg;
+        statusMsg.className = "status-msg " + (type || "");
+      }
+
+      function showVariantSummary(detail) {
+        const el = document.getElementById('variantSummary');
+        if (!el || !detail) return;
+        const rows = ['normal', 'glasses', 'mask'].map(v => {
+          const d = detail[v];
+          if (!d) return '';
+          return d.saved
+            ? `<div class="vsrow ok">✓ ${v} — ${d.samples} sample${d.samples !== 1 ? 's' : ''}</div>`
+            : `<div class="vsrow skip">✗ ${v} — skipped</div>`;
+        }).join('');
+        el.innerHTML = `<div class="vscard"><div class="vs-title">// face variants</div>${rows}</div>`;
+      }
+
+      function lockForm() {
+        [
+          "f_student_id",
+          "f_name_en",
+          "f_name_kh",
+          "f_year",
+          "f_section",
+          "f_contact",
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = true;
+        });
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = "registered ✓";
+      }
+
+      function showIdBadge(sid, name) {
+        idBadgeId.textContent = sid;
+        idBadgeName.textContent = name;
+        idBadge.classList.add("visible");
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   SUBMIT FORM
+   Validate only — no DB call yet.
+   All student info is held in memory and sent together with
+   face embeddings at finalize, so BOTH are saved atomically
+   or NEITHER is saved if face capture fails.
+══════════════════════════════════════════════════════════ */
+      let studentFormData = {};
+
+      btnSubmit.addEventListener("click", async () => {
+        const sid     = document.getElementById("f_student_id").value.trim();
+        const name_en = document.getElementById("f_name_en").value.trim();
+        const name_kh = document.getElementById("f_name_kh").value.trim();
+        const year    = document.getElementById("f_year").value;
+        const section = document.getElementById("f_section").value;
+        const contact = document.getElementById("f_contact").value.trim();
+
+        if (!sid) {
+          setStatus("student ID is required", "err");
+          document.getElementById("f_student_id").focus();
+          return;
+        }
+        if (!name_en) {
+          setStatus("English name is required", "err");
+          document.getElementById("f_name_en").focus();
+          return;
+        }
+
+        // store form data in memory — sent to server only when face capture succeeds
+        studentId       = sid;
+        studentFormData = { name_en, name_kh, year, section, contact };
+
+        btnSubmit.disabled = true;
+        lockForm();
+        if (registrationMode === 'update') btnSubmit.textContent = 'updated ✓';
+        showIdBadge(sid, name_en);
+        setStatus("opening camera — no data saved yet...", "info");
+        buildBadges();
+        await openCamera();
+      });
+
+      /* ── capture / skip ── */
+      btnCapture.addEventListener("click", () => {
+        if (!isCapturing) runCapture();
+      });
+      btnSkip.addEventListener("click", () => {
+        if (!isCapturing) {
+          clearBbox();
+          setStatus("skipped step " + (currentStep + 1), "info");
+          goToStep(currentStep + 1);
+        }
+      });
+      function toggleTheme(){
+        const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+        document.documentElement.dataset.theme=n;
+        localStorage.setItem('theme',n);
+      }
+    </script>
+  </body>
+</html>

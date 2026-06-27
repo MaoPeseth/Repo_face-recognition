@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classes — FaceTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:         #080c14;
+      --surface:    #0d1422;
+      --surface2:   #121929;
+      --surface3:   #172135;
+      --border:     #1e2d47;
+      --border2:    #243454;
+      --accent:     #00d4ff;
+      --accent-dim: rgba(0,212,255,.10);
+      --accent-glow:rgba(0,212,255,.20);
+      --green:      #00e676;
+      --green-dim:  rgba(0,230,118,.10);
+      --yellow:     #ffd740;
+      --red:        #ff5252;
+      --text:       #e8f0fe;
+      --text2:      #8ba3c7;
+      --text3:      #4d6a8f;
+      --font:       'Outfit', sans-serif;
+      --mono:       'JetBrains Mono', monospace;
+      --r:          12px;
+      --sidebar-w:  260px;
+    }
+
+    [data-theme="light"] {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f6f8fa;
+      --surface3:   #eaecef;
+      --border:     #d0d7de;
+      --border2:    #b0b7c0;
+      --text:       #1a1a2e;
+      --text2:      #424a54;
+      --text3:      #656d76;
+      --accent:     #0969da;
+      --accent-dim: rgba(9,105,218,.10);
+      --accent-glow:rgba(9,105,218,.20);
+      --green-dim:  rgba(0,150,80,.12);
+      --yellow-dim: rgba(180,120,0,.12);
+      --red-dim:    rgba(185,40,40,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* KEY FIX: body must NOT have overflow:hidden — allow natural scroll */
+    html, body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,212,255,.05) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Layout shell ── */
+    .app {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 8px;
+      margin-bottom: 28px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), #0090ff);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-icon svg { width: 18px; height: 18px; }
+
+    .logo-text { font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+    .logo-text span { color: var(--accent); }
+
+    .user-chip {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      margin-bottom: 28px;
+    }
+
+    .user-avatar {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #7b2ff7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: blink 2s infinite; flex-shrink: 0;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .nav-label {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text3);
+      padding: 0 8px;
+      margin-bottom: 8px;
+    }
+
+    .year-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 24px;
+      padding: 0 2px;
+    }
+
+    .year-btn {
+      padding: 9px 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text3);
+      font-family: var(--font);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+      text-align: center;
+    }
+    .year-btn:hover { border-color: var(--border2); color: var(--text2); }
+    .year-btn.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,.35);
+      color: var(--accent);
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: var(--font);
+      font-size: 13px; font-weight: 500;
+      color: var(--text2);
+      text-decoration: none;
+      transition: all .15s;
+      width: 100%;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,.2);
+      color: var(--accent);
+    }
+
+    .nav-icon {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      background: var(--surface3);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-item.active .nav-icon { background: var(--accent-dim); }
+    .nav-icon svg { width: 14px; height: 14px; }
+
+    .sidebar-footer { margin-top: auto; padding-top: 16px; }
+
+    .logout-btn {
+      width: 100%;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255,82,82,.08);
+      border: 1px solid rgba(255,82,82,.18);
+      color: var(--red);
+      font-family: var(--font);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .logout-btn:hover { background: rgba(255,82,82,.16); }
+
+    /* ── MAIN ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      /* KEY FIX: main itself scrolls on mobile via body, not overflow:hidden */
+    }
+
+    /* ── TOPBAR ── */
+    [data-theme="light"] .topbar { background: rgba(255,255,255,.92); }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13,20,34,.95);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      gap: 12px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+
+    /* Hamburger — mobile only */
+    .menu-btn {
+      display: none;
+      width: 36px; height: 36px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .menu-btn svg { width: 16px; height: 16px; color: var(--text2); }
+
+    .page-title {
+      font-size: 20px; font-weight: 700;
+      letter-spacing: -.02em;
+      white-space: nowrap;
+    }
+
+    .breadcrumb {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px; color: var(--text3);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .breadcrumb .sep { color: var(--border2); }
+    .breadcrumb .crumb-active { color: var(--accent); }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .year-chip {
+      background: var(--accent-dim);
+      border: 1px solid rgba(0,212,255,.25);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 500;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute; left: 10px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3); width: 13px; height: 13px;
+      pointer-events: none;
+    }
+    .search-wrap input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 7px 12px 7px 32px;
+      outline: none;
+      width: 200px;
+      transition: border-color .2s;
+    }
+    .search-wrap input::placeholder { color: var(--text3); }
+    .search-wrap input:focus { border-color: var(--accent); }
+
+    /* ── MOBILE YEAR BAR ── */
+    .mobile-year-bar {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .mobile-year-bar::-webkit-scrollbar { display: none; }
+
+    .mobile-year-pill {
+      padding: 8px 18px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text3);
+      font-family: var(--font);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .15s;
+      flex-shrink: 0;
+    }
+    .mobile-year-pill.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,.3);
+      color: var(--accent);
+    }
+
+    /* ── CONTENT ── */
+    .content {
+      flex: 1;
+      padding: 28px;
+      /* KEY FIX: content flows naturally, page scrolls via document */
+    }
+
+    /* Stats strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .strip-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 12px;
+      transition: border-color .15s;
+    }
+    .strip-card:hover { border-color: var(--border2); }
+
+    .strip-icon {
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .strip-icon svg { width: 16px; height: 16px; }
+    .strip-icon.blue   { background: var(--accent-dim); color: var(--accent); }
+    .strip-icon.green  { background: var(--green-dim);  color: var(--green); }
+    .strip-icon.yellow { background: rgba(255,215,64,.1); color: var(--yellow); }
+
+    .strip-num { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+    .strip-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    /* Section header */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text3);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after {
+      content: '';
+      height: 1px; width: 40px;
+      background: var(--border);
+    }
+
+    .meta-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-family: var(--mono);
+      font-size: 11px; color: var(--text3);
+      white-space: nowrap;
+    }
+
+    /* Subject cards */
+    .subjects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      /* KEY FIX: ensure grid doesn't cause overflow issues */
+      min-width: 0;
+    }
+
+    .subject-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex; flex-direction: column; gap: 14px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      animation: cardIn .3s ease both;
+      /* Ensure minimum tap target */
+      min-height: 140px;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .subject-card:nth-child(1){animation-delay:.04s}
+    .subject-card:nth-child(2){animation-delay:.08s}
+    .subject-card:nth-child(3){animation-delay:.12s}
+    .subject-card:nth-child(4){animation-delay:.16s}
+    .subject-card:nth-child(5){animation-delay:.20s}
+    .subject-card:nth-child(6){animation-delay:.24s}
+    .subject-card:nth-child(7){animation-delay:.28s}
+
+    .subject-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity .18s;
+      border-radius: 12px 0 0 12px;
+    }
+    .subject-card:hover { border-color: var(--border2); background: var(--surface2); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+    .subject-card:hover::before { opacity: 1; }
+    .subject-card.active { border-color: rgba(0,212,255,.35); background: var(--surface2); box-shadow: 0 0 0 1px rgba(0,212,255,.15), 0 8px 24px rgba(0,212,255,.08); }
+    .subject-card.active::before { opacity: 1; }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+
+    .subject-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all .18s;
+    }
+    .subject-icon svg { width: 16px; height: 16px; color: var(--text3); transition: color .18s; }
+    .subject-card:hover .subject-icon,
+    .subject-card.active .subject-icon { background: var(--accent-dim); border-color: rgba(0,212,255,.25); }
+    .subject-card:hover .subject-icon svg,
+    .subject-card.active .subject-icon svg { color: var(--accent); }
+
+    .card-att-badge {
+      display: flex; align-items: center; gap: 4px;
+      font-family: var(--mono);
+      font-size: 10px; color: var(--text3);
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+    .card-att-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 4px var(--green);
+    }
+
+    .subject-name { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 3px; }
+    .subject-code { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+      gap: 6px;
+    }
+
+    .card-students { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text3); white-space: nowrap; }
+    .card-students svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .card-bar-wrap { flex: 1; min-width: 0; }
+    .card-bar-track { height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+    .card-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .5s ease; }
+
+    .card-arrow {
+      width: 26px; height: 26px;
+      border-radius: 7px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all .15s;
+    }
+    .card-arrow svg { width: 12px; height: 12px; color: var(--text3); }
+    .subject-card:hover .card-arrow,
+    .subject-card.active .card-arrow { background: var(--accent); border-color: var(--accent); }
+    .subject-card:hover .card-arrow svg,
+    .subject-card.active .card-arrow svg { color: #000; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+    .empty-icon {
+      width: 64px; height: 64px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+      color: var(--text3);
+    }
+    .empty-state h4 { font-size: 14px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+    .empty-state p  { font-size: 12px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      z-index: 999;
+      transform: translateY(12px); opacity: 0;
+      transition: all .3s ease;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(0,230,118,.3); }
+    .toast.error   { border-color: rgba(255,82,82,.3); }
+
+    /* ── Mobile sidebar overlay ── */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      z-index: 90;
+      backdrop-filter: blur(2px);
+    }
+    .sidebar-overlay.open { display: block; }
+
+    /* ── RESPONSIVE BREAKPOINTS ── */
+
+    /* Tablet / small desktop */
+    @media (max-width: 1024px) {
+      .stats-strip { grid-template-columns: repeat(3, 1fr); }
+      .subjects-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    }
+
+    /* Tablet portrait */
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        height: 100%;
+        transition: left .28s cubic-bezier(.4,0,.2,1);
+        z-index: 95;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .sidebar.open { left: 0; }
+
+      .menu-btn { display: flex; }
+      .mobile-year-bar { display: flex; }
+      .breadcrumb { display: none; }
+    }
+
+    /* Large phone */
+    @media (max-width: 640px) {
+      .topbar { padding: 14px 16px; }
+      .page-title { font-size: 17px; }
+      .content { padding: 16px; }
+      .stats-strip { grid-template-columns: 1fr 1fr; gap: 10px; }
+      /* 3rd stat card spans full width on small screens */
+      .strip-card:last-child { grid-column: span 2; }
+      .subjects-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .search-wrap input { width: 130px; font-size: 12px; }
+      .year-chip { display: none; }
+    }
+
+    /* Small phone */
+    @media (max-width: 420px) {
+      .topbar { padding: 12px 14px; gap: 8px; }
+      .page-title { font-size: 16px; }
+      .content { padding: 12px; }
+      .stats-strip { grid-template-columns: 1fr; }
+      .strip-card:last-child { grid-column: span 1; }
+      .subjects-grid { grid-template-columns: 1fr; }
+      .search-wrap input { width: 110px; }
+      .subject-card { padding: 14px; gap: 10px; }
+    }
+
+    /* Very small / old phones */
+    @media (max-width: 360px) {
+      .search-wrap { display: none; }
+      .strip-num { font-size: 18px; }
+    }
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+  </style>
+</head>
+<body>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+          <path d="M9 16s1 2 3 2 3-2 3-2"/>
+        </svg>
+      </div>
+      <div class="logo-text">Face<span>Track</span></div>
+    </div>
+
+    <div class="user-chip">
+      <div class="user-avatar" id="userAvatar">L</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">Lecturer</div>
+        <div class="user-role" id="userRole">Lecturer</div>
+      </div>
+      <div class="live-dot"></div>
+    </div>
+
+    <div class="nav-label">Filter by Year</div>
+    <div class="year-grid">
+      <button class="year-btn active" data-year="1">Year 1</button>
+      <button class="year-btn" data-year="2">Year 2</button>
+      <button class="year-btn" data-year="3">Year 3</button>
+      <button class="year-btn" data-year="4">Year 4</button>
+    </div>
+
+    <div class="nav-label">Navigation</div>
+
+    <a class="nav-item active" href="classes.html">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+      Classes
+    </a>
+
+    <a class="nav-item" href="attendance.html">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+        </svg>
+      </div>
+      Attendance
+    </a>
+
+    <a class="nav-item" href="students_search.html">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      Students
+    </a>
+
+    <a class="nav-item" href="register.html">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="M21 15l-5-5L5 21"/>
+        </svg>
+      </div>
+      Register Face
+    </a>
+
+    <a class="nav-item" href="monitoring.html">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <path d="M8 21h8M12 17v4"/>
+        </svg>
+      </div>
+      Monitoring
+    </a>
+
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        Log out
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <!-- Hamburger (mobile) -->
+        <button class="menu-btn" id="menuBtn" onclick="openSidebar()" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="page-title">Classes</div>
+        <div class="breadcrumb">
+          <span>FaceTrack</span>
+          <span class="sep">/</span>
+          <span class="crumb-active" id="breadYear">Year 1</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search subject…" />
+        </div>
+        <div class="year-chip" id="topYearChip">Year 1</div>
+      </div>
+    </div>
+
+    <!-- Mobile year bar -->
+    <div class="mobile-year-bar" id="mobileYearBar">
+      <button class="mobile-year-pill active" data-year="1">Year 1</button>
+      <button class="mobile-year-pill" data-year="2">Year 2</button>
+      <button class="mobile-year-pill" data-year="3">Year 3</button>
+      <button class="mobile-year-pill" data-year="4">Year 4</button>
+    </div>
+
+    <!-- Content — scrolls naturally with the page -->
+    <div class="content">
+
+      <!-- Stats strip -->
+      <div class="stats-strip">
+        <div class="strip-card">
+          <div class="strip-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="strip-info">
+            <div class="strip-num" id="statStudents">—</div>
+            <div class="strip-lbl">Students in Year</div>
+          </div>
+        </div>
+        <div class="strip-card">
+          <div class="strip-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+              <path d="M9 16s1 2 3 2 3-2 3-2"/>
+            </svg>
+          </div>
+          <div class="strip-info">
+            <div class="strip-num" id="statFaceReg">—</div>
+            <div class="strip-lbl">Face Registered</div>
+          </div>
+        </div>
+        <div class="strip-card">
+          <div class="strip-icon yellow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+            </svg>
+          </div>
+          <div class="strip-info">
+            <div class="strip-num" id="statToday">—</div>
+            <div class="strip-lbl">Present Today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section header -->
+      <div class="section-header">
+        <div class="section-label" id="sectionLabel">Subjects — Year 1</div>
+        <div class="meta-chip" id="subjectCount">0 subjects</div>
+      </div>
+
+      <!-- Subjects grid -->
+      <div class="subjects-grid" id="subjectsGrid"></div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="toastText"></span></div>
+
+<script>
+const ICONS = [
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>`,
+];
+
+let currentYear    = 1;
+let searchQuery    = '';
+let yearStudents   = {};
+let yearAttendance = {};
+let yearSubjects   = {};   // loaded from /api/schedules per year
+
+/* ── Sidebar open/close ── */
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', async () => {
+  loadUserInfo();
+  const saved = parseInt(localStorage.getItem('selectedYear')) || 1;
+  await setYear(saved);
+
+  document.querySelectorAll('.year-btn, .mobile-year-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setYear(parseInt(btn.dataset.year));
+      closeSidebar();
+    });
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQuery = e.target.value.toLowerCase().trim();
+    renderSubjects();
+  });
+
+  /* Close sidebar on ESC */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSidebar();
+  });
+});
+
+async function loadUserInfo() {
+  try {
+    const res  = await fetch('/api/me');
+    const data = await res.json();
+    if (data.success) {
+      const u    = data.user;
+      const name = u.name || 'Lecturer';
+      document.getElementById('userName').textContent  = name;
+      document.getElementById('userRole').textContent  = u.role || 'Lecturer';
+      document.getElementById('userAvatar').textContent =
+        name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    }
+  } catch {}
+}
+
+async function setYear(year) {
+  currentYear = year;
+  localStorage.setItem('selectedYear', year);
+
+  document.querySelectorAll('.year-btn, .mobile-year-pill').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.year) === year);
+  });
+
+  document.getElementById('breadYear').textContent    = `Year ${year}`;
+  document.getElementById('topYearChip').textContent  = `Year ${year}`;
+  document.getElementById('sectionLabel').textContent = `Subjects — Year ${year}`;
+
+  await Promise.all([loadYearStats(year), loadSubjectsForYear(year)]);
+  renderSubjects();
+}
+
+async function loadSubjectsForYear(year) {
+  try {
+    const res      = await fetch(`/api/schedules?year=${year}`);
+    const data     = await res.json();
+    const schedules = data.schedules || [];
+
+    // One card per unique (subject_id + section) — e.g. "Microwave · A" and "Microwave · B" are separate
+    const map = {};
+    for (const s of schedules) {
+      const key = `${s.subject_id}_${s.section}`;
+      if (!map[key]) {
+        map[key] = {
+          subject_id: s.subject_id,
+          name:       s.subject_name || '—',
+          code:       s.subject_code || '—',
+          section:    s.section,
+          days:       new Set(),
+        };
+      }
+      map[key].days.add(s.day_of_week.slice(0, 3));  // "Mon", "Tue"
+    }
+
+    yearSubjects[year] = Object.values(map)
+      .sort((a, b) => a.code.localeCompare(b.code) || a.section.localeCompare(b.section))
+      .map(s => ({ ...s, days: [...s.days].join(', ') }));
+  } catch {
+    yearSubjects[year] = [];
+  }
+}
+
+async function loadYearStats(year) {
+  try {
+    const sRes     = await fetch(`/api/students?per_page=500&year=${year}`);
+    const sData    = await sRes.json();
+    const students = (sData.students || []).filter(s => s.year == year);
+    yearStudents[year] = students;
+
+    const total   = students.length;
+    const faceReg = students.filter(s => s.face_registered).length;
+
+    document.getElementById('statStudents').textContent = total   || '0';
+    document.getElementById('statFaceReg').textContent  = faceReg || '0';
+
+    const today  = todayStr();
+    const aRes   = await fetch(`/api/attendance?date=${today}&year=${year}`);
+    const aData  = await aRes.json();
+
+    const todayCount = (aData.attendance || []).length;
+
+    yearAttendance[year] = todayCount;
+    document.getElementById('statToday').textContent = todayCount;
+  } catch {
+    document.getElementById('statStudents').textContent = '—';
+    document.getElementById('statFaceReg').textContent  = '—';
+    document.getElementById('statToday').textContent    = '—';
+  }
+}
+
+function renderSubjects() {
+  const grid     = document.getElementById('subjectsGrid');
+  const subjects = yearSubjects[currentYear] || [];
+  const students = yearStudents[currentYear] || [];
+  const todayCnt = yearAttendance[currentYear] || 0;
+  const total    = students.length || 1;
+
+  const filtered = searchQuery
+    ? subjects.filter(s =>
+        s.name.toLowerCase().includes(searchQuery) ||
+        s.code.toLowerCase().includes(searchQuery))
+    : subjects;
+
+  document.getElementById('subjectCount').textContent =
+    `${filtered.length} subject${filtered.length !== 1 ? 's' : ''}`;
+
+  if (subjects.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+        </div>
+        <h4>No subjects for Year ${currentYear} yet</h4>
+        <p>Go to <a href="admin-schedule.html" style="color:var(--accent);text-decoration:none">Schedule Setup</a> to add rooms, subjects and schedules.</p>
+      </div>`;
+    return;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <h4>No subjects found</h4>
+        <p>Try a different search term</p>
+      </div>`;
+    return;
+  }
+
+  const attPct = Math.round((todayCnt / total) * 100);
+
+  grid.innerHTML = filtered.map((subj, i) => `
+    <button type="button" class="subject-card" data-key="${subj.code}-${subj.section}"
+            onclick="selectSubject(${JSON.stringify(subj).replace(/"/g, '&quot;')})">
+      <div class="card-top">
+        <div class="subject-icon">${ICONS[i % ICONS.length]}</div>
+        <div class="card-att-badge">
+          <div class="card-att-dot"></div>
+          ${todayCnt}/${total}
+        </div>
+      </div>
+      <div>
+        <div class="subject-name">${subj.name}</div>
+        <div class="subject-code">${subj.code} · Section ${subj.section}</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-students">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+          </svg>
+          ${subj.days}
+        </div>
+        <div class="card-bar-wrap">
+          <div class="card-bar-track">
+            <div class="card-bar-fill" style="width:${attPct}%"></div>
+          </div>
+        </div>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+    </button>
+  `).join('');
+}
+
+function selectSubject(subj) {
+  document.querySelectorAll('.subject-card').forEach(c =>
+    c.classList.toggle('active', c.dataset.key === `${subj.code}-${subj.section}`));
+  const url = `attendance.html?year=${currentYear}&section=${encodeURIComponent(subj.section)}&subject_id=${subj.subject_id}`;
+  setTimeout(() => { window.location.href = url; }, 220);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  el.className = `toast ${type}`;
+  clearTimeout(toastTimer);
+  setTimeout(() => el.classList.add('show'), 10);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function logout() {
+  if (confirm('Are you sure you want to log out?')) {
+    fetch('/api/logout', { method: 'POST' })
+      .finally(() => { localStorage.clear(); window.location.href = 'index.html'; });
+  }
+}
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>

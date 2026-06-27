@@ -1,0 +1,33 @@
+# app.yaml - Google App Engine Configuration
+# Deploy: gcloud app deploy
+# Monitor: gcloud app logs read -f
+
+runtime: python310
+entrypoint: gunicorn --bind :$PORT --workers 4 --timeout 120 app:create_app()
+
+automatic_scaling:
+  min_instances: 1
+  max_instances: 10
+  target_cpu_utilization: 0.65
+  target_throughput_utilization: 0.65
+
+env_variables:
+  FLASK_ENV: "production"
+  # Database and Redis endpoints configured via Cloud SQL Proxy and Memorystore
+  # Do NOT put passwords here — use Secret Manager instead
+
+env: standard
+instance_class: F2 # 256 MB memory, 1.2 GHz CPU
+
+# Adjust based on traffic
+scaling:
+  scaling_type: REQUEST_BASED
+  concurrency: 50
+
+# Timeouts
+handlers:
+  - url: /api/.*
+    script: auto
+    secure: always
+
+# Cloud Logging integration (automatic)

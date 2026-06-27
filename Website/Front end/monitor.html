@@ -1,0 +1,2251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitoring — FaceTrack</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+    <style>
+      /* ═══════════════════════════════════
+       TOKENS
+    ═══════════════════════════════════ */
+      :root {
+        --bg: #080c14;
+        --surface: #0d1422;
+        --surface2: #121929;
+        --surface3: #172135;
+        --border: #1e2d47;
+        --border2: #243454;
+
+        --accent: #00d4ff;
+        --accent-dim: rgba(0, 212, 255, 0.1);
+        --accent-glow: rgba(0, 212, 255, 0.2);
+
+        --green: #00e676;
+        --green-dim: rgba(0, 230, 118, 0.1);
+        --yellow: #ffd740;
+        --yellow-dim: rgba(255, 215, 64, 0.1);
+        --red: #ff5252;
+        --red-dim: rgba(255, 82, 82, 0.1);
+
+        --text: #e8f0fe;
+        --text2: #8ba3c7;
+        --text3: #4d6a8f;
+
+        --font: "Outfit", sans-serif;
+        --mono: "JetBrains Mono", monospace;
+        --r: 12px;
+        --sidebar-w: 260px;
+      }
+
+      [data-theme="light"] {
+        --bg:         #f0f2f5;
+        --surface:    #ffffff;
+        --surface2:   #f6f8fa;
+        --surface3:   #eaecef;
+        --border:     #d0d7de;
+        --border2:    #b0b7c0;
+        --text:       #1a1a2e;
+        --text2:      #424a54;
+        --text3:      #656d76;
+        --accent:     #0969da;
+        --accent-dim: rgba(9,105,218,.10);
+        --accent-glow:rgba(9,105,218,.20);
+        --green-dim:  rgba(0,150,80,.12);
+        --yellow-dim: rgba(180,120,0,.12);
+        --red-dim:    rgba(185,40,40,.12);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      /* Ambient glow */
+      body::before {
+        content: "";
+        position: fixed;
+        top: -200px;
+        left: -100px;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(
+          circle,
+          rgba(0, 212, 255, 0.05) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+      body::after {
+        content: "";
+        position: fixed;
+        bottom: -150px;
+        right: 200px;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(
+          circle,
+          rgba(0, 230, 118, 0.03) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ═══════════════════════════════════
+       SIDEBAR
+    ═══════════════════════════════════ */
+      .sidebar {
+        width: var(--sidebar-w);
+        min-height: 100vh;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 24px 16px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        overflow-y: auto;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 0;
+      }
+
+      .sidebar-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px;
+        margin-bottom: 28px;
+      }
+
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, var(--accent), #0090ff);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .logo-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .logo-text {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .logo-text span {
+        color: var(--accent);
+      }
+
+      .user-chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 10px 12px;
+        margin-bottom: 28px;
+      }
+
+      .user-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, var(--accent), #7b2ff7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+      }
+
+      .user-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .user-name {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .user-role {
+        font-size: 10px;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 6px var(--green);
+        animation: blink 2s infinite;
+        flex-shrink: 0;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      .nav-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text3);
+        padding: 0 8px;
+        margin-bottom: 8px;
+      }
+
+      /* Camera list in sidebar */
+      .cam-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 24px;
+      }
+
+      .cam-pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text3);
+        transition: all 0.15s;
+        width: 100%;
+        text-align: left;
+      }
+      .cam-pill:hover {
+        border-color: var(--border2);
+        color: var(--text2);
+      }
+      .cam-pill.active {
+        background: var(--accent-dim);
+        border-color: rgba(0, 212, 255, 0.3);
+        color: var(--accent);
+      }
+
+      .cam-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .cam-pill-dot.online {
+        background: var(--green);
+        box-shadow: 0 0 5px var(--green);
+      }
+      .cam-pill-dot.offline {
+        background: var(--text3);
+      }
+      .cam-pill-dot.loading {
+        background: var(--yellow);
+        animation: blink 1s infinite;
+      }
+
+      .cam-pill-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cam-pill-badge {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--text3);
+        background: var(--surface3);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        flex-shrink: 0;
+      }
+
+      /* Nav */
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        background: transparent;
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text2);
+        text-decoration: none;
+        transition: all 0.15s;
+        width: 100%;
+        margin-bottom: 2px;
+      }
+      .nav-item:hover {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .nav-item.active {
+        background: var(--accent-dim);
+        border-color: rgba(0, 212, 255, 0.2);
+        color: var(--accent);
+      }
+
+      .nav-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: var(--surface3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .nav-item.active .nav-icon {
+        background: var(--accent-dim);
+      }
+      .nav-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .sidebar-footer {
+        margin-top: auto;
+        padding-top: 16px;
+      }
+
+      .logout-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(255, 82, 82, 0.08);
+        border: 1px solid rgba(255, 82, 82, 0.18);
+        color: var(--red);
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .logout-btn:hover {
+        background: rgba(255, 82, 82, 0.16);
+      }
+
+      /* ═══════════════════════════════════
+       HAMBURGER BUTTON (hidden by default)
+    ═══════════════════════════════════ */
+      .hamburger-btn {
+        display: none;
+      }
+
+      .mobile-overlay {
+        display: none;
+      }
+
+      /* ═══════════════════════════════════
+       MAIN
+    ═══════════════════════════════════ */
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Topbar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 28px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(13, 20, 34, 0.85);
+        backdrop-filter: blur(12px);
+        flex-shrink: 0;
+      }
+
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .page-title {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text3);
+      }
+      .breadcrumb .sep {
+        color: var(--border2);
+      }
+      .breadcrumb .active {
+        color: var(--accent);
+      }
+
+      .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--green-dim);
+        border: 1px solid rgba(0, 230, 118, 0.25);
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--green);
+        letter-spacing: 0.04em;
+      }
+      .live-badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        animation: blink 1.5s infinite;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* View toggle */
+      .view-toggle {
+        display: flex;
+        gap: 2px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 3px;
+      }
+      .view-btn {
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: transparent;
+        border: none;
+        color: var(--text3);
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+      }
+      .view-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+      .view-btn.active {
+        background: var(--surface3);
+        color: var(--text);
+      }
+
+      .refresh-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text2);
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+      .refresh-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .refresh-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .refresh-btn.spinning svg {
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ═══════════════════════════════════
+       CONTENT
+    ═══════════════════════════════════ */
+      .content {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .content::-webkit-scrollbar {
+        width: 3px;
+      }
+      .content::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      /* Stats strip */
+      .stats-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--border);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .stat-cell {
+        background: var(--surface);
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .stat-cell-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .stat-cell-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+      .stat-cell-icon.total {
+        background: var(--accent-dim);
+        color: var(--accent);
+      }
+      .stat-cell-icon.online {
+        background: var(--green-dim);
+        color: var(--green);
+      }
+      .stat-cell-icon.offline {
+        background: var(--red-dim);
+        color: var(--red);
+      }
+      .stat-cell-icon.recog {
+        background: var(--yellow-dim);
+        color: var(--yellow);
+      }
+
+      .stat-cell-info {
+      }
+      .stat-cell-num {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .stat-cell-lbl {
+        font-size: 10px;
+        color: var(--text3);
+        margin-top: 2px;
+      }
+
+      /* Camera grid */
+      .cameras-area {
+        flex: 1;
+        padding: 24px 28px;
+        overflow-y: auto;
+      }
+
+      .cameras-area::-webkit-scrollbar {
+        width: 3px;
+      }
+      .cameras-area::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .cam-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+
+      .cam-section-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text3);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .cam-section-label::after {
+        content: "";
+        height: 1px;
+        width: 40px;
+        background: var(--border);
+      }
+
+      .cam-meta-chip {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text3);
+      }
+
+      /* Camera cards grid */
+      .cam-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
+      }
+
+      .cam-grid.view-2col {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .cam-grid.view-3col {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .cam-grid.view-1col {
+        grid-template-columns: 1fr;
+      }
+
+      /* Camera card */
+      .cam-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        overflow: hidden;
+        transition: all 0.18s;
+        cursor: pointer;
+        animation: cardIn 0.3s ease both;
+        position: relative;
+      }
+
+      @keyframes cardIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .cam-card:nth-child(2) {
+        animation-delay: 0.06s;
+      }
+      .cam-card:nth-child(3) {
+        animation-delay: 0.12s;
+      }
+      .cam-card:nth-child(4) {
+        animation-delay: 0.18s;
+      }
+
+      .cam-card:hover {
+        border-color: var(--border2);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+      .cam-card.selected {
+        border-color: rgba(0, 212, 255, 0.4);
+        box-shadow:
+          0 0 0 1px rgba(0, 212, 255, 0.15),
+          0 4px 20px rgba(0, 212, 255, 0.08);
+      }
+
+      .cam-card.offline {
+        opacity: 0.6;
+      }
+      .cam-card.offline:hover {
+        opacity: 0.8;
+      }
+
+      /* Stats area (replaces video feed) */
+      .cam-stats-area {
+        padding: 18px 16px 14px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 130px;
+      }
+
+      .cam-stats-count {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .cam-big-num {
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .cam-big-lbl {
+        font-size: 11px;
+        color: var(--text3);
+      }
+
+      .cam-last-det {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cam-last-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--text3);
+      }
+      .cam-last-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .det-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, var(--accent), #7b2ff7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+        object-fit: cover;
+        overflow: hidden;
+      }
+      .cam-last-info { flex: 1; min-width: 0; }
+      .cam-last-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cam-last-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+      .cam-last-status {
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 20px;
+        text-transform: uppercase;
+      }
+      .cam-last-status.present { background: var(--green-dim); color: var(--green); }
+      .cam-last-status.late    { background: var(--yellow-dim); color: var(--yellow); }
+      .cam-last-status.absent  { background: var(--red-dim); color: var(--red); }
+      .cam-last-time { font-family: var(--mono); font-size: 9px; color: var(--text3); }
+      .cam-last-empty { font-size: 11px; color: var(--text3); font-style: italic; }
+
+      /* Schedule info strip at bottom of card */
+      .cam-sched-info {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-top: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cam-sched-dot {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: var(--green); box-shadow: 0 0 5px var(--green);
+        flex-shrink: 0;
+      }
+      .cam-sched-none { color: var(--text3); font-style: italic; }
+
+      /* Card info footer */
+      .cam-info {
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+      }
+
+      .cam-info-left {
+      }
+      .cam-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .cam-sub {
+        font-size: 11px;
+        color: var(--text3);
+        font-family: var(--mono);
+        margin-top: 2px;
+      }
+
+      .cam-info-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .cam-status-pill {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .cam-status-pill.online {
+        background: var(--green-dim);
+        border: 1px solid rgba(0, 230, 118, 0.2);
+        color: var(--green);
+      }
+      .cam-status-pill.offline {
+        background: var(--red-dim);
+        border: 1px solid rgba(255, 82, 82, 0.2);
+        color: var(--red);
+      }
+      .cam-status-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .online .cam-status-dot {
+        background: var(--green);
+      }
+      .offline .cam-status-dot {
+        background: var(--red);
+      }
+
+      .cam-expand-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text3);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+      }
+      .cam-expand-btn:hover,
+      .cam-card.selected .cam-expand-btn {
+        background: var(--accent-dim);
+        border-color: rgba(0, 212, 255, 0.3);
+        color: var(--accent);
+      }
+      .cam-expand-btn svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      /* ═══════════════════════════════════
+       FULLSCREEN MODAL
+    ═══════════════════════════════════ */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(8px);
+        z-index: 200;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .modal-overlay.open {
+        display: flex;
+      }
+
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        width: 100%;
+        max-width: 960px;
+        animation: popIn 0.25s ease;
+      }
+      @keyframes popIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .modal-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .modal-cam-name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text2);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+      }
+      .modal-close:hover {
+        background: var(--red-dim);
+        border-color: var(--red);
+        color: var(--red);
+      }
+      .modal-close svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .modal-feed {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: #000;
+        position: relative;
+        overflow: hidden;
+      }
+      .modal-feed img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .modal-feed .cam-hud::before {
+        top: 16px;
+        left: 16px;
+        width: 28px;
+        height: 28px;
+        opacity: 0.8;
+      }
+      .modal-feed .cam-hud::after {
+        bottom: 16px;
+        right: 16px;
+        width: 28px;
+        height: 28px;
+        opacity: 0.8;
+      }
+
+      .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-top: 1px solid var(--border);
+        background: var(--surface2);
+      }
+
+      .modal-stats {
+        display: flex;
+        gap: 20px;
+      }
+      .modal-stat {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--text3);
+      }
+      .modal-stat strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        z-index: 999;
+        transform: translateY(12px);
+        opacity: 0;
+        transition: all 0.3s ease;
+        pointer-events: none;
+      }
+      .toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      .toast.success {
+        border-color: rgba(0, 230, 118, 0.3);
+      }
+      .toast.error {
+        border-color: rgba(255, 82, 82, 0.3);
+      }
+      .toast.warn {
+        border-color: rgba(255, 215, 64, 0.3);
+      }
+
+      /* Scrollbar */
+      .cameras-area::-webkit-scrollbar {
+        width: 3px;
+      }
+      .cameras-area::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .cameras-area::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      /* ═══════════════════════════════════
+       CONTENT BODY (camera grid + live panel side-by-side)
+    ═══════════════════════════════════ */
+      .content {
+        overflow: hidden;
+      }
+      .content-body {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+        min-height: 0;
+      }
+
+
+      /* ═══════════════════════════════════
+       LIVE FEED PANEL (right side)
+    ═══════════════════════════════════ */
+      .live-panel {
+        width: 288px;
+        flex-shrink: 0;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .live-panel-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .live-panel-title {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text3);
+        flex: 1;
+      }
+      .live-panel-count {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .live-panel-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .live-panel-body::-webkit-scrollbar {
+        width: 3px;
+      }
+      .live-panel-body::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      /* Feed event card */
+      .feed-card {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        animation: cardIn 0.3s ease both;
+        transition: border-color 0.15s;
+      }
+      .feed-card:hover {
+        border-color: var(--border2);
+      }
+      .feed-card.status-present {
+        border-left: 3px solid var(--green);
+      }
+      .feed-card.status-late {
+        border-left: 3px solid var(--yellow);
+      }
+      .feed-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent), #7b2ff7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+        object-fit: cover;
+        overflow: hidden;
+      }
+      .feed-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .feed-name {
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text);
+      }
+      .feed-meta {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 3px;
+        flex-wrap: wrap;
+      }
+      .feed-status {
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 7px;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .feed-status.present {
+        background: var(--green-dim);
+        color: var(--green);
+        border: 1px solid rgba(0, 230, 118, 0.25);
+      }
+      .feed-status.late {
+        background: var(--yellow-dim);
+        color: var(--yellow);
+        border: 1px solid rgba(255, 215, 64, 0.25);
+      }
+      .feed-room {
+        font-size: 10px;
+        color: var(--text3);
+        font-family: var(--mono);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .feed-time {
+        font-size: 9px;
+        color: var(--text3);
+        font-family: var(--mono);
+        flex-shrink: 0;
+        white-space: nowrap;
+        margin-top: 2px;
+      }
+
+      .live-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+        gap: 10px;
+        color: var(--text3);
+        font-size: 12px;
+        text-align: center;
+      }
+      .live-empty svg {
+        opacity: 0.4;
+      }
+
+      @media (max-width: 1200px) {
+        .live-panel {
+          display: none;
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 1200px) {
+        .stats-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .cam-grid {
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        }
+      }
+
+      @media (max-width: 960px) {
+        .sidebar {
+          width: 100%;
+          min-height: auto;
+          flex-direction: row;
+          padding: 12px 16px;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          position: relative;
+          z-index: 10;
+          gap: 16px;
+        }
+        .sidebar-logo {
+          margin-bottom: 0;
+          flex-shrink: 0;
+        }
+        .user-chip {
+          margin-bottom: 0;
+          flex-shrink: 0;
+        }
+        .nav-label {
+          display: none;
+        }
+        .cam-list {
+          display: none;
+        }
+        .sidebar-footer {
+          display: none;
+        }
+        .main {
+          flex: 1;
+        }
+        .stats-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .cam-grid {
+          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+      }
+
+      @media (max-width: 900px) {
+        .sidebar {
+          position: fixed;
+          left: -300px;
+          top: 0;
+          width: 260px;
+          height: 100vh;
+          flex-direction: column;
+          padding: 24px 16px;
+          z-index: 999;
+          background: var(--surface);
+          border-right: 1px solid var(--border);
+          border-bottom: none;
+          overflow-y: auto;
+          transition: left 0.3s ease;
+        }
+        .sidebar.mobile-open {
+          left: 0;
+        }
+        .sidebar-logo {
+          margin-bottom: 28px;
+        }
+        .user-chip {
+          margin-bottom: 28px;
+        }
+        .nav-label {
+          display: block;
+        }
+        .cam-list {
+          display: flex;
+          flex-direction: column;
+        }
+        .sidebar-footer {
+          display: block;
+        }
+        .mobile-overlay {
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.7);
+          z-index: 998;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+        .mobile-overlay.active {
+          display: block;
+          opacity: 1;
+        }
+        .hamburger-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          width: 44px;
+          height: 44px;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          cursor: pointer;
+          z-index: 1000;
+          color: var(--text);
+          transition: all 0.2s;
+        }
+        .hamburger-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+        .hamburger-btn::before {
+          content: "";
+          width: 20px;
+          height: 14px;
+          background: linear-gradient(
+            to bottom,
+            currentColor 0%,
+            currentColor 25%,
+            transparent 25%,
+            transparent 45%,
+            currentColor 45%,
+            currentColor 70%,
+            transparent 70%,
+            transparent 100%
+          );
+          background-size: 100% 100%;
+        }
+        .topbar {
+          padding: 14px 16px;
+          padding-left: 64px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar {
+          padding: 12px 12px;
+          padding-left: 56px;
+          flex-direction: column;
+          gap: 12px;
+          align-items: flex-start;
+        }
+        .topbar-left {
+          width: 100%;
+          flex-direction: column;
+        }
+        .topbar-right {
+          width: 100%;
+          flex-wrap: wrap;
+        }
+        .page-title {
+          font-size: 16px;
+        }
+        .stats-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stat-cell {
+          padding: 12px 16px;
+        }
+        .stat-cell-num {
+          font-size: 18px;
+        }
+        .cameras-area {
+          padding: 12px;
+        }
+        .cam-grid {
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+          gap: 10px;
+        }
+        .cam-section-header {
+          margin-bottom: 12px;
+        }
+        .hamburger-btn {
+          width: 40px;
+          height: 40px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .topbar {
+          padding: 10px 8px;
+          padding-left: 50px;
+        }
+        .page-title {
+          font-size: 14px;
+        }
+        .breadcrumb {
+          display: none;
+        }
+        .live-badge {
+          font-size: 9px;
+          padding: 2px 8px;
+        }
+        .view-toggle {
+          width: 100%;
+          order: 3;
+        }
+        .refresh-btn {
+          width: 100%;
+          order: 4;
+        }
+        .stats-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stat-cell {
+          padding: 10px 12px;
+        }
+        .stat-cell-icon {
+          width: 28px;
+          height: 28px;
+        }
+        .stat-cell-num {
+          font-size: 16px;
+        }
+        .stat-cell-lbl {
+          font-size: 9px;
+        }
+        .cameras-area {
+          padding: 8px;
+        }
+        .cam-grid {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .cam-card {
+          border-radius: 8px;
+        }
+        .cam-info {
+          padding: 10px 12px;
+        }
+        .cam-name {
+          font-size: 12px;
+        }
+        .cam-sub {
+          font-size: 10px;
+        }
+        .hamburger-btn {
+          width: 36px;
+          height: 36px;
+          top: 16px;
+          left: 14px;
+        }
+      }
+    .modal-det-row { margin: 8px 16px; }
+    .modal-det-empty { padding: 40px; text-align: center; color: var(--text3); }
+    #modalDetList { max-height: 340px; overflow-y: auto; padding: 8px 0; }
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+    </style>
+  </head>
+  <body>
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+    <button class="hamburger-btn" id="hamburgerBtn"></button>
+
+    <!-- ═══════════════════════
+     SIDEBAR
+═══════════════════════ -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z" />
+            <path d="M9 16s1 2 3 2 3-2 3-2" />
+          </svg>
+        </div>
+        <div class="logo-text">Face<span>Track</span></div>
+      </div>
+
+      <div class="user-chip">
+        <div class="user-avatar" id="userInitials">L</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Lecturer</div>
+          <div class="user-role" id="userRole">Lecturer</div>
+        </div>
+        <div class="live-dot"></div>
+      </div>
+
+      <div class="nav-label">IP Cameras</div>
+      <div class="cam-list" id="sidebarCamList">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="nav-label">Navigation</div>
+
+      <a class="nav-item" href="classes.html">
+        <div class="nav-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path
+              d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+            />
+          </svg>
+        </div>
+        Classes
+      </a>
+
+      <a class="nav-item" href="attendance.html">
+        <div class="nav-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z" />
+          </svg>
+        </div>
+        Attendance
+      </a>
+
+      <a class="nav-item" href="students_search.html">
+        <div class="nav-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+          </svg>
+        </div>
+        Students
+      </a>
+
+      <a class="nav-item" href="analytics.html">
+        <div class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        Analytics
+      </a>
+
+      <a class="nav-item active" href="monitoring.html">
+        <div class="nav-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+        </div>
+        Monitoring
+      </a>
+
+      <a class="nav-item" href="register.html">
+        <div class="nav-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+        </div>
+        Register Face
+      </a>
+
+      <div class="sidebar-footer">
+        <button class="logout-btn" onclick="logout()">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          Log out
+        </button>
+      </div>
+    </aside>
+
+    <!-- ═══════════════════════
+     MAIN
+═══════════════════════ -->
+    <div class="main">
+      <!-- Topbar -->
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Monitoring</div>
+          <div class="breadcrumb">
+            <span>FaceTrack</span>
+            <span class="sep">/</span>
+            <span class="active">Live Cameras</span>
+          </div>
+          <div class="live-badge">
+            <div class="live-badge-dot"></div>
+            LIVE
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <!-- View toggle -->
+          <div class="view-toggle">
+            <button
+              class="view-btn active"
+              id="btnGrid2"
+              onclick="setView(2)"
+              title="2 columns"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="8" height="8" rx="1" />
+                <rect x="13" y="3" width="8" height="8" rx="1" />
+                <rect x="3" y="13" width="8" height="8" rx="1" />
+                <rect x="13" y="13" width="8" height="8" rx="1" />
+              </svg>
+            </button>
+            <button
+              class="view-btn"
+              id="btnGrid3"
+              onclick="setView(3)"
+              title="3 columns"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="2" y="3" width="5" height="8" rx="1" />
+                <rect x="9" y="3" width="5" height="8" rx="1" />
+                <rect x="16" y="3" width="5" height="8" rx="1" />
+                <rect x="2" y="13" width="5" height="8" rx="1" />
+                <rect x="9" y="13" width="5" height="8" rx="1" />
+                <rect x="16" y="13" width="5" height="8" rx="1" />
+              </svg>
+            </button>
+            <button
+              class="view-btn"
+              id="btnGrid1"
+              onclick="setView(1)"
+              title="Full width"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="5" width="18" height="6" rx="1" />
+                <rect x="3" y="13" width="18" height="6" rx="1" />
+              </svg>
+            </button>
+          </div>
+
+          <button class="refresh-btn" id="refreshBtn" onclick="refreshStatus()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+        <!-- Stats strip -->
+        <div class="stats-strip">
+          <div class="stat-cell">
+            <div class="stat-cell-icon total">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+            </div>
+            <div class="stat-cell-info">
+              <div class="stat-cell-num" id="statTotal">—</div>
+              <div class="stat-cell-lbl">Total cameras</div>
+            </div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-icon online">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </div>
+            <div class="stat-cell-info">
+              <div
+                class="stat-cell-num"
+                id="statOnline"
+                style="color: var(--green)"
+              >
+                —
+              </div>
+              <div class="stat-cell-lbl">Active now</div>
+            </div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-icon offline">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </div>
+            <div class="stat-cell-info">
+              <div
+                class="stat-cell-num"
+                id="statOffline"
+                style="color: var(--red)"
+              >
+                —
+              </div>
+              <div class="stat-cell-lbl">No class</div>
+            </div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-cell-icon recog">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+            </div>
+            <div class="stat-cell-info">
+              <div
+                class="stat-cell-num"
+                id="statToday"
+                style="color: var(--yellow)"
+              >
+                —
+              </div>
+              <div class="stat-cell-lbl">Recognized today</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content body: camera grid + live panel -->
+        <div class="content-body">
+          <div class="cameras-area">
+            <div class="cam-section-header">
+              <div class="cam-section-label">Camera Feeds</div>
+              <div class="cam-meta-chip" id="camCount">0 cameras</div>
+            </div>
+            <div class="cam-grid view-2col" id="camGrid">
+              <!-- filled by JS -->
+            </div>
+          </div>
+
+          <!-- Live check-in feed panel -->
+          <div class="live-panel">
+            <div class="live-panel-header">
+              <div class="live-dot"></div>
+              <span class="live-panel-title">Live Check-ins</span>
+              <span class="live-panel-count" id="livePanelCount">—</span>
+            </div>
+            <div class="live-panel-body" id="livePanelBody">
+              <div class="live-empty">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                </svg>
+                No check-ins yet today
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════
+     FULLSCREEN MODAL
+═══════════════════════ -->
+    <div class="modal-overlay" id="modal">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">
+            <div class="live-badge" style="font-size: 10px; padding: 3px 10px">
+              <div class="live-badge-dot"></div>
+              LIVE
+            </div>
+            <span class="modal-cam-name" id="modalCamName">Camera</span>
+          </div>
+          <button class="modal-close" onclick="closeModal()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div id="modalDetList"></div>
+        <div class="modal-footer">
+          <div class="modal-stats">
+            <div class="modal-stat">
+              Camera: <strong id="modalCamId">—</strong>
+            </div>
+            <div class="modal-stat">
+              Location: <strong id="modalLocation">—</strong>
+            </div>
+            <div class="modal-stat">
+              Today:
+              <strong id="modalTodayCount" style="color: var(--green)"
+                >— recognized</strong
+              >
+            </div>
+          </div>
+          <div class="live-badge" style="font-size: 10px">
+            <div class="live-badge-dot"></div>
+            STREAMING
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"><span id="toastText"></span></div>
+
+    <script>
+      const hamburgerBtn  = document.getElementById("hamburgerBtn");
+      const mobileOverlay = document.getElementById("mobileOverlay");
+      const sidebar       = document.querySelector(".sidebar");
+
+      // Hamburger button - toggle sidebar
+      hamburgerBtn.addEventListener("click", () => {
+        sidebar.classList.toggle("mobile-open");
+        mobileOverlay.classList.toggle("active");
+      });
+
+      // Close sidebar when clicking overlay
+      mobileOverlay.addEventListener("click", () => {
+        sidebar.classList.remove("mobile-open");
+        mobileOverlay.classList.remove("active");
+      });
+
+      // Close sidebar with Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          sidebar.classList.remove("mobile-open");
+          mobileOverlay.classList.remove("active");
+        }
+      });
+
+      document.querySelectorAll(".cam-pill, .nav-item, .logout-btn").forEach((item) => {
+        item.addEventListener("click", () => {
+          sidebar.classList.remove("mobile-open");
+          mobileOverlay.classList.remove("active");
+        });
+      });
+
+      /* STATE */
+      let CAMERAS        = [];
+      let todaySchedules = [];
+      let liveFeed       = [];
+      let selectedCam    = null;
+      let currentView    = 2;
+
+      /* INIT */
+      document.addEventListener("DOMContentLoaded", async () => {
+        loadUserInfo();
+        await loadRooms();
+        await refreshStatus();
+        setInterval(refreshStatus, 30000);
+        document.getElementById("modal").addEventListener("click", (e) => {
+          if (e.target === document.getElementById("modal")) closeModal();
+        });
+      });
+
+      /* LOAD ROOMS */
+      async function loadRooms() {
+        try {
+          const res  = await fetch("/api/rooms");
+          const data = await res.json();
+          if (!data.success) return;
+          CAMERAS = data.rooms.map((r) => ({
+            id:       r.id,
+            name:     r.room_name,
+            location: r.rtsp_url || "—",
+          }));
+          document.getElementById("statTotal").textContent = CAMERAS.length;
+        } catch { showToast("Could not load rooms", "error"); }
+      }
+
+      /* ACTIVE SCHEDULE FOR A ROOM */
+      function getActiveSchedule(roomId) {
+        const now    = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        return todaySchedules.find((s) => {
+          if (s.room_id !== roomId) return false;
+          const [sh, sm] = (s.start_time || "0:0").split(":").map(Number);
+          const [eh, em] = (s.end_time   || "0:0").split(":").map(Number);
+          return nowMin >= sh * 60 + sm && nowMin <= eh * 60 + em;
+        }) || null;
+      }
+
+      /* USER INFO */
+      async function loadUserInfo() {
+        try {
+          const res  = await fetch("/api/me");
+          const data = await res.json();
+          if (data.success) {
+            const name = data.user.name || "Lecturer";
+            document.getElementById("userName").textContent     = name;
+            document.getElementById("userRole").textContent     = data.user.role || "Lecturer";
+            document.getElementById("userInitials").textContent = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+          }
+        } catch {}
+      }
+
+      /* REFRESH — loads schedules + live feed, rebuilds UI */
+      async function refreshStatus() {
+        const btn = document.getElementById("refreshBtn");
+        btn.classList.add("spinning");
+        try {
+          const [schedRes, feedRes] = await Promise.all([
+            fetch("/api/schedules/today"),
+            fetch("/api/attendance/live?limit=50"),
+          ]);
+          const schedData = await schedRes.json();
+          const feedData  = await feedRes.json();
+
+          if (schedData.success) todaySchedules = schedData.schedules || [];
+          if (feedData.success)  liveFeed       = feedData.feed       || [];
+
+          const activeRooms = CAMERAS.filter((c) => getActiveSchedule(c.id)).length;
+          document.getElementById("statTotal").textContent   = CAMERAS.length;
+          document.getElementById("statOnline").textContent  = activeRooms;
+          document.getElementById("statOffline").textContent = CAMERAS.length - activeRooms;
+          document.getElementById("statToday").textContent   = liveFeed.length;
+
+          renderGrid();
+          renderSidebar();
+          renderLiveFeed(liveFeed);
+        } catch { showToast("Could not reach server", "warn"); }
+        finally  { btn.classList.remove("spinning"); }
+      }
+
+      /* SIDEBAR */
+      function renderSidebar() {
+        document.getElementById("sidebarCamList").innerHTML = CAMERAS.map((cam) => {
+          const active = getActiveSchedule(cam.id);
+          const count  = liveFeed.filter((e) => e.room_name === cam.name).length;
+          const sel    = selectedCam === cam.id ? " active" : "";
+          return `<button class="cam-pill${sel}" onclick="focusCamera(${cam.id})">
+            <span class="cam-pill-dot ${active ? "online" : "offline"}"></span>
+            <span class="cam-pill-name">${cam.name}</span>
+            <span class="cam-pill-badge">${count}</span>
+          </button>`;
+        }).join("");
+      }
+
+      /* GRID */
+      function renderGrid() {
+        document.getElementById("camCount").textContent = `${CAMERAS.length} room${CAMERAS.length !== 1 ? "s" : ""}`;
+        document.getElementById("camGrid").innerHTML = CAMERAS.map((cam, i) => {
+          const schedule   = getActiveSchedule(cam.id);
+          const isActive   = !!schedule;
+          const sel        = selectedCam === cam.id ? " selected" : "";
+          const roomDets   = liveFeed.filter((e) => e.room_name === cam.name);
+          const todayCount = roomDets.length;
+          const lastDet    = roomDets[0] || null;
+
+          const lastDetHtml = lastDet ? (() => {
+            const name     = lastDet.name_en || lastDet.student_id;
+            const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+            const timeStr  = new Date(lastDet.timestamp).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+            const avatar   = lastDet.picture_url
+              ? `<img class="det-avatar" src="${lastDet.picture_url}" onerror="this.outerHTML='<div class=\\'det-avatar\\'>${initials}</div>'">`
+              : `<div class="det-avatar">${initials}</div>`;
+            return `<div class="cam-last-det">
+              <div class="cam-last-label">Last detected</div>
+              <div class="cam-last-row">
+                ${avatar}
+                <div class="cam-last-info">
+                  <div class="cam-last-name">${name}</div>
+                  <div class="cam-last-meta">
+                    <span class="cam-last-status ${lastDet.status}">${lastDet.status}</span>
+                    <span class="cam-last-time">${timeStr}</span>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+          })() : `<div class="cam-last-det cam-last-empty">No detections today</div>`;
+
+          const schedHtml = schedule
+            ? `<div class="cam-sched-info"><span class="cam-sched-dot"></span>${schedule.subject_code || "Class"} · Year ${schedule.year}${schedule.section} · ${(schedule.start_time||"").slice(0,5)}–${(schedule.end_time||"").slice(0,5)}</div>`
+            : `<div class="cam-sched-info cam-sched-none">No active class</div>`;
+
+          return `<div class="cam-card${sel}" style="animation-delay:${i * 0.06}s" onclick="focusCamera(${cam.id})">
+            <div class="cam-stats-area">
+              <div class="cam-stats-count">
+                <span class="cam-big-num">${todayCount}</span>
+                <span class="cam-big-lbl">recognized today</span>
+              </div>
+              ${lastDetHtml}
+            </div>
+            <div class="cam-info">
+              <div class="cam-info-left">
+                <div class="cam-name">${cam.name}</div>
+                <div class="cam-sub">${cam.location}</div>
+              </div>
+              <div class="cam-info-right">
+                <div class="cam-status-pill ${isActive ? "online" : "offline"}">
+                  <span class="cam-status-dot"></span>
+                  ${isActive ? "Active" : "Inactive"}
+                </div>
+                <button class="cam-expand-btn" onclick="event.stopPropagation();focusCamera(${cam.id})" title="Details">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            ${schedHtml}
+          </div>`;
+        }).join("");
+      }
+
+      /* FOCUS + MODAL */
+      function focusCamera(camId) {
+        selectedCam = camId;
+        renderGrid();
+        renderSidebar();
+        const cam      = CAMERAS.find((c) => c.id === camId);
+        const roomDets = liveFeed.filter((e) => e.room_name === cam?.name);
+
+        document.getElementById("modalCamName").textContent    = cam?.name || "Room";
+        document.getElementById("modalCamId").textContent      = cam?.name || "—";
+        document.getElementById("modalLocation").textContent   = cam?.location || "—";
+        document.getElementById("modalTodayCount").textContent = `${roomDets.length} recognized`;
+
+        document.getElementById("modalDetList").innerHTML = roomDets.length
+          ? roomDets.slice(0, 15).map((e) => {
+              const name     = e.name_en || e.student_id;
+              const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+              const timeStr  = new Date(e.timestamp).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+              const avatar   = e.picture_url
+                ? `<img class="feed-avatar" src="${e.picture_url}" onerror="this.outerHTML='<div class=\\'feed-avatar\\'>${initials}</div>'">`
+                : `<div class="feed-avatar">${initials}</div>`;
+              return `<div class="feed-card status-${e.status} modal-det-row">
+                ${avatar}
+                <div class="feed-info"><div class="feed-name">${name}</div>
+                  <div class="feed-meta"><span class="feed-status ${e.status}">${e.status}</span></div>
+                </div>
+                <span class="feed-time">${timeStr}</span>
+              </div>`;
+            }).join("")
+          : `<div class="modal-det-empty">No detections in this room today</div>`;
+
+        document.getElementById("modal").classList.add("open");
+      }
+
+      function closeModal() {
+        document.getElementById("modal").classList.remove("open");
+        selectedCam = null;
+        renderGrid();
+        renderSidebar();
+      }
+
+      /* LIVE FEED PANEL */
+      function renderLiveFeed(entries) {
+        const body  = document.getElementById("livePanelBody");
+        const count = document.getElementById("livePanelCount");
+        if (!body) return;
+        if (count) count.textContent = entries.length || "—";
+
+        if (!entries.length) {
+          body.innerHTML = `<div class="live-empty">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            </svg>No check-ins yet today</div>`;
+          return;
+        }
+        body.innerHTML = entries.map((e) => {
+          const name     = e.name_en || e.student_id;
+          const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+          const timeStr  = new Date(e.timestamp).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+          const avatar   = e.picture_url
+            ? `<img class="feed-avatar" src="${e.picture_url}" onerror="this.outerHTML='<div class=\\'feed-avatar\\'>${initials}</div>'">`
+            : `<div class="feed-avatar">${initials}</div>`;
+          return `<div class="feed-card status-${e.status}">
+            ${avatar}
+            <div class="feed-info">
+              <div class="feed-name">${name}</div>
+              <div class="feed-meta">
+                <span class="feed-status ${e.status}">${e.status}</span>
+                <span class="feed-room">${e.room_name || "—"}</span>
+              </div>
+            </div>
+            <span class="feed-time">${timeStr}</span>
+          </div>`;
+        }).join("");
+      }
+
+      /* VIEW TOGGLE */
+      function setView(cols) {
+        currentView = cols;
+        document.getElementById("camGrid").className = `cam-grid view-${cols}col`;
+        document.querySelectorAll(".view-btn").forEach((b) => b.classList.remove("active"));
+        document.getElementById(`btnGrid${cols}`).classList.add("active");
+      }
+
+      /* HELPERS */
+      let toastTimer;
+      function showToast(msg, type = "success") {
+        const el = document.getElementById("toast");
+        document.getElementById("toastText").textContent = msg;
+        el.className = `toast ${type}`;
+        clearTimeout(toastTimer);
+        setTimeout(() => el.classList.add("show"), 10);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+      }
+      function logout() {
+        if (confirm("Are you sure you want to log out?")) {
+          fetch("/api/logout", { method: "POST" }).finally(() => {
+            localStorage.clear();
+            window.location.href = "index.html";
+          });
+        }
+      }
+      function toggleTheme() {
+        const n = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = n;
+        localStorage.setItem("theme", n);
+      }
+    </script>
+  </body>
+</html>

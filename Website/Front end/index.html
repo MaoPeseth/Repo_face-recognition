@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaceTrack — Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:         #080c14;
+      --surface:    #0d1422;
+      --surface2:   #121929;
+      --surface3:   #172135;
+      --border:     #1e2d47;
+      --border2:    #243454;
+      --accent:     #00d4ff;
+      --accent-dim: rgba(0,212,255,.10);
+      --green:      #00e676;
+      --green-dim:  rgba(0,230,118,.10);
+      --red:        #ff5252;
+      --red-dim:    rgba(255,82,82,.10);
+      --text:       #e8f0fe;
+      --text2:      #8ba3c7;
+      --text3:      #4d6a8f;
+      --font:       'Outfit', sans-serif;
+      --mono:       'JetBrains Mono', monospace;
+      --r:          12px;
+    }
+
+    [data-theme="light"] {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f6f8fa;
+      --surface3:   #eaecef;
+      --border:     #d0d7de;
+      --border2:    #b0b7c0;
+      --text:       #1a1a2e;
+      --text2:      #424a54;
+      --text3:      #656d76;
+      --accent:     #0969da;
+      --accent-dim: rgba(9,105,218,.10);
+      --accent-glow:rgba(9,105,218,.20);
+      --green-dim:  rgba(0,150,80,.12);
+      --yellow-dim: rgba(180,120,0,.12);
+      --red-dim:    rgba(185,40,40,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Ambient glows ── */
+    body::before {
+      content: '';
+      position: fixed; top: -150px; left: -150px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,212,255,.08) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed; bottom: -100px; right: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,230,118,.05) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ════════════════════════════
+       LEFT PANEL — Branding
+    ════════════════════════════ */
+    .left-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* Grid dot pattern background */
+    .left-panel::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(0,212,255,.12) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    /* Vertical accent line */
+    .left-panel::after {
+      content: '';
+      position: absolute; right: 0; top: 10%; bottom: 10%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, var(--border), transparent);
+    }
+
+    .brand {
+      position: relative; z-index: 1;
+    }
+
+    .brand-logo {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 48px;
+    }
+
+    .logo-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), #0090ff);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 24px rgba(0,212,255,.3);
+      flex-shrink: 0;
+    }
+    .logo-icon svg { width: 24px; height: 24px; }
+
+    .logo-text { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+    .logo-text span { color: var(--accent); }
+
+    .brand-headline {
+      font-size: clamp(28px, 3.5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .brand-headline span { color: var(--accent); }
+
+    .brand-sub {
+      font-size: 15px;
+      color: var(--text2);
+      line-height: 1.7;
+      max-width: 420px;
+      margin-bottom: 48px;
+    }
+
+    /* Feature list */
+    .features {
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .feature {
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .feature-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .feature-icon svg { width: 16px; height: 16px; }
+    .feature-icon.blue   { background: var(--accent-dim); color: var(--accent); }
+    .feature-icon.green  { background: var(--green-dim);  color: var(--green); }
+    .feature-icon.purple { background: rgba(124,77,255,.1); color: #7c4dff; }
+
+    .feature-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+    .feature-text strong { color: var(--text); font-weight: 600; display: block; font-size: 13px; }
+
+    /* ── University logos ── */
+    .brand-logos {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 40px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.08);
+      overflow: hidden;
+      padding: 0 4px;
+    }
+
+    .uni-logo-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px;
+    }
+
+    .uni-logo {
+      width: auto;
+      object-fit: contain;
+      display: block;
+      transition: opacity .2s, transform .2s;
+    }
+    .uni-logo:hover { opacity: .75; transform: scale(1.06); }
+
+    /* RUPP circular emblem */
+    .uni-logo-cell:nth-child(1) .uni-logo { height: 62px; }
+    /* FE text logo */
+    .uni-logo-cell:nth-child(3) .uni-logo { height: 54px; max-width: 100px; }
+    /* TEED wide text logo */
+    .uni-logo-cell:nth-child(5) .uni-logo { height: 40px; max-width: 110px; }
+
+    .brand-logos-divider {
+      width: 1px;
+      height: 40px;
+      background: rgba(0,0,0,.12);
+      flex-shrink: 0;
+      border-radius: 1px;
+    }
+
+    /* ════════════════════════════
+       RIGHT PANEL — Login form
+    ════════════════════════════ */
+    .right-panel {
+      width: 480px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 48px;
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+    }
+
+    /* Header */
+    .form-header { margin-bottom: 32px; }
+
+    .form-eyebrow {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .form-eyebrow::before {
+      content: '';
+      width: 20px; height: 2px;
+      background: var(--accent); border-radius: 1px;
+    }
+
+    .form-title {
+      font-size: 26px; font-weight: 800;
+      letter-spacing: -.02em; line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .form-sub { font-size: 13px; color: var(--text3); }
+
+    /* Role selector */
+    .role-selector {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px; margin-bottom: 24px;
+    }
+
+    .role-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      color: var(--text3);
+      font-family: var(--font);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .role-btn svg { width: 15px; height: 15px; }
+    .role-btn:hover { border-color: var(--border2); color: var(--text2); }
+    .role-btn.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,.4);
+      color: var(--accent);
+    }
+
+    /* Divider */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .divider-line { flex: 1; height: 1px; background: var(--border); }
+    .divider-text { font-size: 11px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
+
+    /* Form fields */
+    .field { margin-bottom: 16px; }
+
+    .field-label {
+      display: block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text3); margin-bottom: 7px;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap svg.input-icon {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      width: 15px; height: 15px;
+      color: var(--text3); pointer-events: none;
+      transition: color .2s;
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      padding: 12px 14px 12px 42px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field-input::placeholder { color: var(--text3); }
+    .field-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .field-input:focus + .input-icon,
+    .input-wrap:focus-within svg.input-icon { color: var(--accent); }
+
+    /* Password toggle */
+    .pw-toggle {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none;
+      color: var(--text3); cursor: pointer;
+      padding: 2px; display: flex; align-items: center;
+      transition: color .2s;
+    }
+    .pw-toggle:hover { color: var(--text2); }
+    .pw-toggle svg { width: 15px; height: 15px; }
+
+    .password-input { padding-right: 42px; }
+
+    /* Options row */
+    .options-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .remember-wrap {
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+
+    .remember-check {
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s; flex-shrink: 0;
+      cursor: pointer;
+    }
+    .remember-check svg { width: 10px; height: 10px; opacity: 0; transition: opacity .15s; }
+
+    #rememberMe { display: none; }
+    #rememberMe:checked ~ .remember-wrap .remember-check {
+      background: var(--accent); border-color: var(--accent);
+    }
+    #rememberMe:checked ~ .remember-wrap .remember-check svg { opacity: 1; }
+
+    .remember-label { font-size: 12px; color: var(--text2); cursor: pointer; user-select: none; }
+
+    .forgot-link {
+      font-size: 12px; color: var(--accent);
+      text-decoration: none; font-weight: 500;
+      transition: opacity .15s;
+    }
+    .forgot-link:hover { opacity: .75; }
+
+    /* Error message */
+    .error-msg {
+      display: none;
+      background: var(--red-dim);
+      border: 1px solid rgba(255,82,82,.25);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px; color: var(--red);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .error-msg svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .error-msg.hidden { display: none; }
+
+    /* Submit button */
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      border: none; border-radius: var(--r);
+      color: #000;
+      font-family: var(--font);
+      font-size: 14px; font-weight: 700;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      position: relative; overflow: hidden;
+    }
+    .submit-btn:hover { opacity: .9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,255,.25); }
+    .submit-btn:active { transform: translateY(0); }
+    .submit-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .submit-btn svg { width: 16px; height: 16px; }
+
+    /* Loading spinner inside button */
+    .btn-spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .submit-btn.loading .btn-spinner { display: block; }
+    .submit-btn.loading .btn-text { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    .form-footer {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px;
+      font-size: 12px; color: var(--text3);
+    }
+
+    .system-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 10px; font-family: var(--mono);
+      color: var(--text3);
+    }
+    .system-badge-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 5px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ════════════════════════════
+       RESPONSIVE — mobile
+    ════════════════════════════ */
+    @media (max-width: 860px) {
+      body { flex-direction: column; overflow: auto; }
+
+      .left-panel {
+        padding: 32px 24px 28px;
+        border-bottom: 1px solid var(--border);
+      }
+      .left-panel::after { display: none; }
+
+      .brand-headline { font-size: 26px; }
+      .brand-sub { font-size: 13px; margin-bottom: 24px; }
+      .features { gap: 10px; }
+      .brand-logo { margin-bottom: 24px; }
+      .brand-logos { margin-bottom: 24px; }
+
+      .right-panel {
+        width: 100%;
+        border-left: none;
+        padding: 32px 24px 48px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .left-panel { padding: 24px 20px; }
+      .right-panel { padding: 24px 20px 40px; }
+      .brand-headline { font-size: 22px; }
+      .role-btn { font-size: 12px; padding: 10px 12px; }
+    }
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+  </style>
+</head>
+<body>
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme" style="position:fixed;top:16px;right:16px;z-index:100">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
+
+  <!-- ════════════════════════════
+       LEFT PANEL
+  ════════════════════════════ -->
+  <div class="left-panel">
+    <div class="brand">
+
+      <!-- University logos — top of panel, original colors -->
+      <div class="brand-logos">
+        <div class="uni-logo-cell">
+          <img class="uni-logo" src="images/RUPP.png" alt="RUPP" onerror="this.parentElement.style.display='none'" />
+        </div>
+        <div class="brand-logos-divider"></div>
+        <div class="uni-logo-cell">
+          <img class="uni-logo" src="images/logo_FE.png" alt="FE" onerror="this.parentElement.style.display='none'" />
+        </div>
+        <div class="brand-logos-divider"></div>
+        <div class="uni-logo-cell">
+          <img class="uni-logo" src="images/Logo_TEED.png" alt="TEED" onerror="this.parentElement.style.display='none'" />
+        </div>
+      </div>
+
+
+      <div class="brand-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+            <path d="M9 16s1 2 3 2 3-2 3-2"/>
+          </svg>
+        </div>
+        <div class="logo-text">Face<span>Track</span></div>
+      </div>
+
+      <div class="brand-headline">
+        AI-Powered<br>
+        Student <span>Attendance</span><br>
+        System
+      </div>
+
+      <div class="brand-sub">
+        Automated face recognition with anti-spoofing protection.
+        Manage student attendance across multiple classrooms using IP cameras — in real time.
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <div class="feature-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+              <path d="M9 16s1 2 3 2 3-2 3-2"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <strong>InsightFace Recognition</strong>
+            512-dim embeddings with Redis HNSW vector search
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <strong>YOLOv21N Anti-Spoofing</strong>
+            Detects photo and screen-based presentation attacks
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <strong>Live IP Camera Monitoring</strong>
+            RTSP streams processed on-site, results synced to cloud
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════
+       RIGHT PANEL — Login
+  ════════════════════════════ -->
+  <div class="right-panel">
+
+    <div class="form-header">
+      <div class="form-eyebrow">Secure Access</div>
+      <div class="form-title">Welcome our lecturer </div>
+      <div class="form-sub">Sign in to your TEED FaceTrack account</div>
+    </div>
+
+    <!-- Role selector — kept from original -->
+    <div class="role-selector">
+      <button type="button" class="role-btn active" id="roleLecturer" data-role="lecturer" onclick="selectRole('lecturer')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Lecturer
+      </button>
+      <button type="button" class="role-btn" id="roleHeader" data-role="header" onclick="selectRole('header')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Department Head
+      </button>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-text">sign in with credentials</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Login form -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+
+      <!-- Phone number -->
+      <div class="field">
+        <label class="field-label" for="phoneNumber">Phone Number</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.41 2 2 0 0 1 3.6 1.24h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.13 6.13l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.04z"/>
+          </svg>
+          <input
+            type="text"
+            id="phoneNumber"
+            class="field-input"
+            placeholder="Enter your phone number"
+            autocomplete="tel"
+            required
+          />
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input
+            type="password"
+            id="password"
+            class="field-input password-input"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" class="pw-toggle" id="pwToggle" onclick="togglePassword()" tabindex="-1">
+            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Options row -->
+      <div class="options-row">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="rememberMe" />
+          <div class="remember-check" onclick="document.getElementById('rememberMe').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <span class="remember-label">Remember me</span>
+        </label>
+        <a href="#" class="forgot-link">Forgot password?</a>
+      </div>
+
+      <!-- Error message -->
+      <div class="error-msg hidden" id="errorMsg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="errorText">Invalid credentials. Please try again.</span>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <span class="btn-text" style="display:flex;align-items:center;gap:8px">
+          Sign In
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </span>
+        <div class="btn-spinner"></div>
+      </button>
+
+    </form>
+
+    <!-- Footer -->
+    <div class="form-footer">
+      <div class="system-badge">
+        <div class="system-badge-dot"></div>
+        System online
+      </div>
+      <span>FaceTrack v1.0 · TEED</span>
+    </div>
+
+  </div>
+
+<script>
+/* ════════════════════════════════
+   STATE
+════════════════════════════════ */
+let selectedRole = 'lecturer';
+let pwVisible    = false;
+
+/* ════════════════════════════════
+   ROLE SELECTION
+════════════════════════════════ */
+function selectRole(role) {
+  selectedRole = role;
+  document.getElementById('roleLecturer').classList.toggle('active', role === 'lecturer');
+  document.getElementById('roleHeader').classList.toggle('active', role === 'header');
+}
+
+/* ════════════════════════════════
+   PASSWORD TOGGLE
+════════════════════════════════ */
+function togglePassword() {
+  pwVisible = !pwVisible;
+  const input = document.getElementById('password');
+  input.type  = pwVisible ? 'text' : 'password';
+
+  const icon  = document.getElementById('eyeIcon');
+  icon.innerHTML = pwVisible
+    ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+    : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+}
+
+/* ════════════════════════════════
+   RESTORE REMEMBERED CREDENTIALS
+════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('ft_remember');
+  if (saved) {
+    try {
+      const { phone, role } = JSON.parse(saved);
+      document.getElementById('phoneNumber').value = phone || '';
+      document.getElementById('rememberMe').checked = true;
+      if (role) selectRole(role);
+    } catch {}
+  }
+
+  // If already logged in, redirect
+  fetch('/api/me')
+    .then(r => r.json())
+    .then(d => { if (d.success) window.location.href = 'dashboard.html'; })
+    .catch(() => {});
+});
+
+/* ════════════════════════════════
+   LOGIN HANDLER
+════════════════════════════════ */
+async function handleLogin(e) {
+  e.preventDefault();
+
+  const phone    = document.getElementById('phoneNumber').value.trim();
+  const password = document.getElementById('password').value;
+  const remember = document.getElementById('rememberMe').checked;
+  const btn      = document.getElementById('submitBtn');
+  const errDiv   = document.getElementById('errorMsg');
+  const errText  = document.getElementById('errorText');
+
+  if (!phone || !password) {
+    showError('Please enter your phone number and password.');
+    return;
+  }
+
+  // Loading state
+  btn.classList.add('loading');
+  btn.disabled = true;
+  errDiv.classList.add('hidden');
+
+  try {
+    const res  = await fetch('/api/login', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        phoneNumber: phone,
+        password:    password,
+        role:        selectedRole,
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+      // Save remember me
+      if (remember) {
+        localStorage.setItem('ft_remember', JSON.stringify({ phone, role: selectedRole }));
+      } else {
+        localStorage.removeItem('ft_remember');
+      }
+
+      // Redirect to dashboard
+      window.location.href = 'dashboard.html';
+
+    } else {
+      showError(data.message || 'Invalid credentials. Please try again.');
+    }
+
+  } catch (err) {
+    showError('Cannot connect to server. Please try again.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+function showError(msg) {
+  const errDiv  = document.getElementById('errorMsg');
+  const errText = document.getElementById('errorText');
+  errText.textContent = msg;
+  errDiv.classList.remove('hidden');
+  errDiv.style.display = 'flex';
+}
+
+/* ════════════════════════════════
+   ENTER KEY SUPPORT
+════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const form = document.getElementById('loginForm');
+    if (form) form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  }
+});
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>

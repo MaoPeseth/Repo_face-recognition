@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics — FaceTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:#080c14;--surface:#0d1422;--surface2:#121929;--surface3:#172135;
+      --border:#1e2d47;--border2:#243454;
+      --accent:#63b3ed;--accent-dim:rgba(99,179,237,.1);
+      --green:#00e676;--green-dim:rgba(0,230,118,.1);
+      --yellow:#ffd740;--yellow-dim:rgba(255,215,64,.1);
+      --red:#ff5252;--red-dim:rgba(255,82,82,.1);
+      --orange:#ff9800;--orange-dim:rgba(255,152,0,.1);
+      --text:#e8f0fe;--text2:#8ba3c7;--text3:#4d6a8f;
+      --font:"Outfit",sans-serif;--mono:"JetBrains Mono",monospace;
+      --r:12px;--sidebar-w:260px;
+    }
+    [data-theme="light"] {
+      --bg:#f0f2f5;--surface:#fff;--surface2:#f6f8fa;--surface3:#eaecef;
+      --border:#d0d7de;--border2:#b0b7c0;--text:#1a1a2e;--text2:#424a54;--text3:#656d76;
+      --accent:#0969da;--accent-dim:rgba(9,105,218,.10);
+      --green-dim:rgba(0,150,80,.12);--yellow-dim:rgba(180,120,0,.12);
+      --red-dim:rgba(185,40,40,.12);--orange-dim:rgba(160,80,0,.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden}
+
+    /* ── Sidebar ── */
+    .sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 16px;flex-shrink:0;position:sticky;top:0;z-index:10;overflow-y:auto}
+    .sidebar::-webkit-scrollbar{width:0}
+    .sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:28px}
+    .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#0090ff);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .logo-icon svg{width:18px;height:18px}
+    .logo-text{font-size:15px;font-weight:700;letter-spacing:-.01em}
+    .logo-text span{color:var(--accent)}
+    .user-chip{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:28px}
+    .user-avatar{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+    .user-info{flex:1;min-width:0}
+    .user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .user-role{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+    .nav-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);padding:0 8px;margin-bottom:8px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;background:transparent;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text2);text-decoration:none;transition:all .15s;width:100%;margin-bottom:2px}
+    .nav-item:hover{background:var(--surface2);color:var(--text)}
+    .nav-item.active{background:var(--accent-dim);border-color:rgba(99,179,237,.2);color:var(--accent)}
+    .nav-icon{width:28px;height:28px;border-radius:7px;background:var(--surface3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .nav-item.active .nav-icon{background:var(--accent-dim)}
+    .nav-icon svg{width:14px;height:14px}
+    .sidebar-footer{margin-top:auto;padding-top:16px}
+    .logout-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(255,82,82,.08);border:1px solid rgba(255,82,82,.18);color:var(--red);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+    .logout-btn:hover{background:rgba(255,82,82,.16)}
+
+    /* ── Mobile ── */
+    .hamburger-btn{display:none}
+    .mobile-overlay{display:none}
+
+    /* ── Main ── */
+    .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:rgba(13,20,34,.85);backdrop-filter:blur(12px);flex-shrink:0;gap:12px;flex-wrap:wrap}
+    [data-theme="light"] .topbar{background:rgba(255,255,255,.92)}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+    .page-title{font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+    .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+
+    /* ── Content ── */
+    .content{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+    .content::-webkit-scrollbar{width:3px}
+    .content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+    /* ── Controls bar ── */
+    .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .ctrl-group{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 10px}
+    .ctrl-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+    .pill-row{display:flex;gap:4px;flex-wrap:wrap}
+    .pill{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s}
+    .pill:hover{border-color:var(--border2);color:var(--text)}
+    .pill.active{background:var(--accent-dim);border-color:rgba(99,179,237,.4);color:var(--accent)}
+    .date-input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12px;padding:6px 10px;outline:none;transition:border-color .2s;width:130px}
+    .date-input:focus{border-color:var(--accent)}
+    .apply-btn{padding:7px 16px;background:var(--accent-dim);border:1px solid rgba(99,179,237,.4);border-radius:8px;color:var(--accent);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+    .apply-btn:hover{background:rgba(99,179,237,.2)}
+
+    /* Quick range buttons */
+    .range-btn{padding:5px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);font-family:var(--font);font-size:11px;cursor:pointer;transition:all .15s;white-space:nowrap}
+    .range-btn:hover{border-color:var(--border2);color:var(--text2)}
+    .range-btn.active{background:var(--accent-dim);border-color:rgba(99,179,237,.4);color:var(--accent)}
+
+    /* ── Summary cards ── */
+    .summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;display:flex;align-items:center;gap:12px}
+    .sum-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .sum-icon svg{width:16px;height:16px}
+    .sum-icon.total{background:var(--accent-dim);color:var(--accent)}
+    .sum-icon.ok{background:var(--green-dim);color:var(--green)}
+    .sum-icon.warn{background:var(--yellow-dim);color:var(--yellow)}
+    .sum-icon.crit{background:var(--red-dim);color:var(--red)}
+    .sum-num{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1}
+    .sum-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+
+    /* ── Filter tabs ── */
+    .filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .filter-tabs{display:flex;gap:4px}
+    .ftab{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text3);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .15s}
+    .ftab:hover{background:var(--surface2);color:var(--text2)}
+    .ftab.active{background:var(--surface2);border-color:var(--border2);color:var(--text)}
+    .ftab.ftab-warn.active{background:var(--yellow-dim);border-color:rgba(255,215,64,.3);color:var(--yellow)}
+    .ftab.ftab-crit.active{background:var(--red-dim);border-color:rgba(255,82,82,.3);color:var(--red)}
+    .search-box{position:relative}
+    .search-box input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12px;padding:7px 12px 7px 30px;outline:none;width:200px;transition:border-color .2s}
+    .search-box input:focus{border-color:var(--accent)}
+    .search-box input::placeholder{color:var(--text3)}
+    .search-box svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);width:13px;height:13px;pointer-events:none}
+
+    /* ── Table ── */
+    .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+    .table-info{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+    .table-title{font-size:14px;font-weight:600}
+    .table-count{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+    .table-sessions{font-size:11px;color:var(--text3)}
+    .tbl-scroll{overflow-x:auto}
+    .ana-table{width:100%;border-collapse:collapse}
+    .ana-table thead tr{background:var(--surface2)}
+    .ana-table th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+    .ana-table th:hover{color:var(--text2)}
+    .ana-table th .sort-icon{margin-left:4px;opacity:.4}
+    .ana-table th.sorted .sort-icon{opacity:1;color:var(--accent)}
+    .ana-table td{padding:12px 16px;font-size:13px;color:var(--text2);border-bottom:1px solid rgba(30,45,71,.5);transition:background .12s}
+    .ana-table tbody tr:hover td{background:var(--surface2)}
+    .ana-table tbody tr:last-child td{border-bottom:none}
+    .ana-table tbody tr.row-critical{border-left:3px solid var(--red)}
+    .ana-table tbody tr.row-warning{border-left:3px solid var(--yellow)}
+    .ana-table tbody tr.row-ok{border-left:3px solid transparent}
+
+    /* Student cell */
+    .stu-cell{display:flex;align-items:center;gap:10px;min-width:160px}
+    .stu-avatar{width:32px;height:32px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,var(--accent),#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden}
+    .stu-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap}
+    .stu-id{font-size:10px;color:var(--text3);font-family:var(--mono)}
+
+    /* Number cells */
+    .num-cell{font-family:var(--mono);font-size:13px;text-align:right;padding-right:24px}
+    .num-present{color:var(--green)}
+    .num-late{color:var(--yellow)}
+    .num-absent{color:var(--red)}
+    .num-permission{color:var(--accent)}
+
+    /* Rate bar */
+    .rate-cell{min-width:120px}
+    .rate-bar-wrap{display:flex;align-items:center;gap:8px}
+    .rate-bar{flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;min-width:60px}
+    .rate-fill{height:100%;border-radius:3px;transition:width .4s ease}
+    .rate-fill.ok{background:var(--green)}
+    .rate-fill.warn{background:var(--yellow)}
+    .rate-fill.crit{background:var(--red)}
+    .rate-num{font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;min-width:38px;text-align:right}
+    .rate-num.ok{color:var(--green)}
+    .rate-num.warn{color:var(--yellow)}
+    .rate-num.crit{color:var(--red)}
+
+    /* Warning badge */
+    .warn-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+    .warn-badge.ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+    .warn-badge.warning{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(255,215,64,.25)}
+    .warn-badge.critical{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,82,82,.25)}
+    .warn-dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:blink 1.5s infinite}
+    .warn-badge.ok .warn-dot{animation:none}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* Consecutive absent badge */
+    .consec-badge{font-family:var(--mono);font-size:11px;color:var(--text3)}
+    .consec-badge.hot{color:var(--red);font-weight:700}
+
+    /* Empty state */
+    .tbl-empty{padding:56px 20px;text-align:center;color:var(--text3)}
+    .tbl-empty-icon{font-size:36px;margin-bottom:12px}
+
+    /* Spinner */
+    .spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Toast */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:999;transform:translateY(12px);opacity:0;transition:all .3s;pointer-events:none}
+    .toast.show{transform:translateY(0);opacity:1}
+    .toast.success{border-color:rgba(0,230,118,.3)}
+    .toast.error{border-color:rgba(255,82,82,.3)}
+
+    /* Responsive */
+    @media(max-width:900px){
+      .sidebar{position:fixed;left:-300px;top:0;width:260px;height:100vh;flex-direction:column;padding:24px 16px;z-index:999;transition:left .3s ease}
+      .sidebar.mobile-open{left:0}
+      .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:998;opacity:0;transition:opacity .3s}
+      .mobile-overlay.active{display:block;opacity:1}
+      .hamburger-btn{display:flex;align-items:center;justify-content:center;position:fixed;top:20px;left:20px;width:40px;height:40px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer;z-index:1000;color:var(--text);transition:all .2s}
+      .hamburger-btn:hover{border-color:var(--accent);color:var(--accent)}
+      .hamburger-btn::before{content:"";width:18px;height:13px;background:linear-gradient(to bottom,currentColor 0%,currentColor 23%,transparent 23%,transparent 44%,currentColor 44%,currentColor 67%,transparent 67%,transparent 100%);background-size:100% 100%}
+      .topbar{padding:14px 16px 14px 60px}
+      .content{padding:16px}
+      .summary-row{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:640px){
+      .topbar{padding:12px 12px 12px 52px}
+      .content{padding:12px}
+      .summary-row{grid-template-columns:repeat(2,1fr)}
+      .sum-card{padding:12px 14px}
+      .sum-num{font-size:20px}
+      .page-title{font-size:16px}
+      .search-box input{width:140px}
+      .ctrl-group{padding:5px 8px}
+    }
+    @media(max-width:420px){
+      .summary-row{grid-template-columns:1fr 1fr}
+      .sum-card{padding:10px 12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-overlay" id="mobileOverlay"></div>
+  <button class="hamburger-btn" id="hamburgerBtn"></button>
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+          <path d="M9 16s1 2 3 2 3-2 3-2"/>
+        </svg>
+      </div>
+      <div class="logo-text">Face<span>Track</span></div>
+    </div>
+
+    <div class="user-chip">
+      <div class="user-avatar" id="userInitials">L</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">Lecturer</div>
+        <div class="user-role" id="userRole">Lecturer</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Navigation</div>
+    <a class="nav-item" href="dashboard.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>Dashboard
+    </a>
+    <a class="nav-item" href="classes.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>Classes
+    </a>
+    <a class="nav-item" href="attendance.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h.01M15 12h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/></svg></div>Attendance
+    </a>
+    <a class="nav-item active" href="analytics.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>Analytics
+    </a>
+    <a class="nav-item" href="monitor.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>Monitor
+    </a>
+    <a class="nav-item" href="register.html">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>Register Face
+    </a>
+
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Log out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title">Attendance Analytics</div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-btn" onclick="toggleTheme()">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Year</span>
+          <div class="pill-row" id="yearPills">
+            <button class="pill active" data-year="1">1</button>
+            <button class="pill" data-year="2">2</button>
+            <button class="pill" data-year="3">3</button>
+            <button class="pill" data-year="4">4</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Section</span>
+          <div class="pill-row" id="sectionPills">
+            <button class="pill active" data-section="A">A</button>
+            <button class="pill" data-section="B">B</button>
+            <button class="pill" data-section="C">C</button>
+            <button class="pill" data-section="D">D</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">From</span>
+          <input type="date" class="date-input" id="dateStart"/>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">To</span>
+          <input type="date" class="date-input" id="dateEnd"/>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="range-btn active" id="rangeMonth" onclick="setRange('month')">This month</button>
+          <button class="range-btn" id="rangeWeek" onclick="setRange('week')">This week</button>
+          <button class="range-btn" id="rangeSem" onclick="setRange('semester')">Semester</button>
+        </div>
+        <button class="apply-btn" onclick="load()">Apply</button>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="summary-row">
+        <div class="sum-card">
+          <div class="sum-icon total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div><div class="sum-num" id="sumTotal">—</div><div class="sum-lbl">Total students</div></div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div><div class="sum-num" id="sumOk" style="color:var(--green)">—</div><div class="sum-lbl">Good standing</div></div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-icon warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div><div class="sum-num" id="sumWarn" style="color:var(--yellow)">—</div><div class="sum-lbl">Need attention</div></div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-icon crit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div><div class="sum-num" id="sumCrit" style="color:var(--red)">—</div><div class="sum-lbl">Critical risk</div></div>
+        </div>
+      </div>
+
+      <!-- Filter + search -->
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <button class="ftab active" data-filter="all" onclick="setFilter('all',this)">All</button>
+          <button class="ftab ftab-warn" data-filter="warning" onclick="setFilter('warning',this)">Warning</button>
+          <button class="ftab ftab-crit" data-filter="critical" onclick="setFilter('critical',this)">Critical</button>
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="Search student…" oninput="renderTable()"/>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <div class="table-info">
+          <span class="table-title">Student Summary</span>
+          <span class="table-count" id="tableCount">0</span>
+          <span class="table-sessions" id="sessionInfo"></span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="ana-table">
+            <thead>
+              <tr>
+                <th onclick="sortBy('name_en')">Student <span class="sort-icon">↕</span></th>
+                <th class="num-cell" onclick="sortBy('present')" title="Present days">Present <span class="sort-icon">↕</span></th>
+                <th class="num-cell" onclick="sortBy('late')" title="Late arrivals">Late <span class="sort-icon">↕</span></th>
+                <th class="num-cell" onclick="sortBy('absent')" title="Absent (no record or explicit)">Absent <span class="sort-icon">↕</span></th>
+                <th class="num-cell" onclick="sortBy('permission')">Permission <span class="sort-icon">↕</span></th>
+                <th onclick="sortBy('attendance_rate')">Attendance % <span class="sort-icon">↕</span></th>
+                <th onclick="sortBy('consecutive_absent')">Streak <span class="sort-icon">↕</span></th>
+                <th onclick="sortBy('warning')">Status <span class="sort-icon">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="anaTable">
+              <tr><td colspan="8"><div class="tbl-empty"><div class="tbl-empty-icon">📊</div><p>Select a class and apply to load analytics</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+
+  <div class="toast" id="toast"><span id="toastText"></span></div>
+
+  <script>
+    /* ── Mobile sidebar ── */
+    const hamburgerBtn  = document.getElementById("hamburgerBtn");
+    const mobileOverlay = document.getElementById("mobileOverlay");
+    const sidebar       = document.querySelector(".sidebar");
+    hamburgerBtn.addEventListener("click", () => { sidebar.classList.toggle("mobile-open"); mobileOverlay.classList.toggle("active"); });
+    mobileOverlay.addEventListener("click", () => { sidebar.classList.remove("mobile-open"); mobileOverlay.classList.remove("active"); });
+    document.querySelectorAll(".nav-item,.logout-btn").forEach((el) => el.addEventListener("click", () => { sidebar.classList.remove("mobile-open"); mobileOverlay.classList.remove("active"); }));
+
+    /* ── State ── */
+    let selectedYear    = 1;
+    let selectedSection = "A";
+    let activeFilter    = "all";
+    let sortKey         = "warning";
+    let sortAsc         = true;
+    let allData         = [];
+    let totalSessions   = 0;
+
+    /* ── Init ── */
+    document.addEventListener("DOMContentLoaded", () => {
+      setRange("month");
+      loadUserInfo();
+      bindPills();
+    });
+
+    function bindPills() {
+      document.querySelectorAll("#yearPills .pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          document.querySelectorAll("#yearPills .pill").forEach((x) => x.classList.remove("active"));
+          p.classList.add("active");
+          selectedYear = parseInt(p.dataset.year);
+        });
+      });
+      document.querySelectorAll("#sectionPills .pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          document.querySelectorAll("#sectionPills .pill").forEach((x) => x.classList.remove("active"));
+          p.classList.add("active");
+          selectedSection = p.dataset.section;
+        });
+      });
+    }
+
+    /* ── Date range helpers ── */
+    function toDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function setRange(range) {
+      document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
+      document.getElementById(`range${range.charAt(0).toUpperCase()+range.slice(1)}`)?.classList.add("active");
+
+      const today = new Date();
+      let start, end = today;
+      if (range === "week") {
+        start = new Date(today); start.setDate(today.getDate() - today.getDay());
+      } else if (range === "month") {
+        start = new Date(today.getFullYear(), today.getMonth(), 1);
+      } else {
+        // semester: Jan–Jun or Jul–Dec
+        const m = today.getMonth();
+        start = m < 6
+          ? new Date(today.getFullYear(), 0, 1)
+          : new Date(today.getFullYear(), 6, 1);
+      }
+      document.getElementById("dateStart").value = toDateStr(start);
+      document.getElementById("dateEnd").value   = toDateStr(end);
+    }
+
+    /* ── Load data ── */
+    async function load() {
+      const start   = document.getElementById("dateStart").value;
+      const end     = document.getElementById("dateEnd").value;
+      if (!start || !end) { showToast("Please select a date range", "error"); return; }
+
+      document.getElementById("anaTable").innerHTML =
+        `<tr><td colspan="8" style="padding:32px;text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text3)"><div class="spinner"></div>Loading…</div></td></tr>`;
+
+      try {
+        const url  = `/api/attendance/analytics?year=${selectedYear}&section=${selectedSection}&date_start=${start}&date_end=${end}`;
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (!data.success) { showToast(data.message || "Failed to load", "error"); return; }
+
+        allData       = data.analytics || [];
+        totalSessions = data.total_sessions || 0;
+
+        updateSummary();
+        renderTable();
+
+        document.getElementById("sessionInfo").textContent =
+          `· ${totalSessions} session${totalSessions !== 1 ? "s" : ""} in range`;
+      } catch (e) {
+        showToast("Server error: " + e.message, "error");
+      }
+    }
+
+    /* ── Summary cards ── */
+    function updateSummary() {
+      const ok   = allData.filter((r) => r.warning === "ok").length;
+      const warn = allData.filter((r) => r.warning === "warning").length;
+      const crit = allData.filter((r) => r.warning === "critical").length;
+      document.getElementById("sumTotal").textContent = allData.length;
+      document.getElementById("sumOk").textContent    = ok;
+      document.getElementById("sumWarn").textContent  = warn;
+      document.getElementById("sumCrit").textContent  = crit;
+    }
+
+    /* ── Filter ── */
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll(".ftab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    }
+
+    /* ── Sort ── */
+    function sortBy(key) {
+      if (sortKey === key) { sortAsc = !sortAsc; }
+      else { sortKey = key; sortAsc = key === "warning"; }
+      document.querySelectorAll(".ana-table th").forEach((th) => {
+        th.classList.remove("sorted");
+        const icon = th.querySelector(".sort-icon");
+        if (icon) icon.textContent = "↕";
+      });
+      const ths = document.querySelectorAll(".ana-table th");
+      const keyMap = { name_en:0, present:1, late:2, absent:3, permission:4, attendance_rate:5, consecutive_absent:6, warning:7 };
+      const idx = keyMap[key];
+      if (idx !== undefined) {
+        ths[idx].classList.add("sorted");
+        const icon = ths[idx].querySelector(".sort-icon");
+        if (icon) icon.textContent = sortAsc ? "↑" : "↓";
+      }
+      renderTable();
+    }
+
+    /* ── Render table ── */
+    function renderTable() {
+      const tbody  = document.getElementById("anaTable");
+      const query  = document.getElementById("searchInput").value.toLowerCase().trim();
+      const order  = { critical: 0, warning: 1, ok: 2 };
+
+      let rows = [...allData];
+
+      if (activeFilter !== "all") rows = rows.filter((r) => r.warning === activeFilter);
+      if (query) rows = rows.filter((r) =>
+        (r.name_en  || "").toLowerCase().includes(query) ||
+        (r.name_kh  || "").includes(query) ||
+        (r.student_id || "").toLowerCase().includes(query)
+      );
+
+      rows.sort((a, b) => {
+        let av = a[sortKey], bv = b[sortKey];
+        if (sortKey === "warning") { av = order[av]; bv = order[bv]; }
+        if (sortKey === "name_en") { av = (av||"").toLowerCase(); bv = (bv||"").toLowerCase(); return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av); }
+        return sortAsc ? av - bv : bv - av;
+      });
+
+      document.getElementById("tableCount").textContent = rows.length;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="tbl-empty"><div class="tbl-empty-icon">🔍</div><p>No students match the current filter</p></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => {
+        const initials   = (r.name_en || "?").split(" ").map((w) => w[0]).join("").slice(0,2).toUpperCase();
+        const avatarHtml = r.picture_url
+          ? `<img class="stu-avatar" src="${r.picture_url}" alt="" onerror="this.outerHTML='<div class=\\'stu-avatar\\'>${initials}</div>'">`
+          : `<div class="stu-avatar">${initials}</div>`;
+
+        const rateClass  = r.attendance_rate >= 80 ? "ok" : r.attendance_rate >= 70 ? "warn" : "crit";
+        const rowClass   = r.warning === "critical" ? "row-critical" : r.warning === "warning" ? "row-warning" : "row-ok";
+
+        const warnLabel  = r.warning === "critical" ? "Critical" : r.warning === "warning" ? "Warning" : "Good";
+        const consecHtml = r.consecutive_absent > 0
+          ? `<span class="consec-badge ${r.consecutive_absent >= 3 ? "hot" : ""}">${r.consecutive_absent} day${r.consecutive_absent !== 1 ? "s" : ""}</span>`
+          : `<span class="consec-badge">—</span>`;
+
+        return `<tr class="${rowClass}">
+          <td>
+            <div class="stu-cell">
+              ${avatarHtml}
+              <div>
+                <div class="stu-name">${r.name_en || "—"}</div>
+                <div class="stu-id">${r.student_id}</div>
+              </div>
+            </div>
+          </td>
+          <td class="num-cell num-present">${r.present}</td>
+          <td class="num-cell num-late">${r.late}</td>
+          <td class="num-cell num-absent">${r.absent}</td>
+          <td class="num-cell num-permission">${r.permission}</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar"><div class="rate-fill ${rateClass}" style="width:${r.attendance_rate}%"></div></div>
+              <span class="rate-num ${rateClass}">${r.attendance_rate}%</span>
+            </div>
+          </td>
+          <td>${consecHtml}</td>
+          <td><span class="warn-badge ${r.warning}"><span class="warn-dot"></span>${warnLabel}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    /* ── User info ── */
+    async function loadUserInfo() {
+      try {
+        const res  = await fetch("/api/me");
+        const data = await res.json();
+        if (data.success) {
+          const name = data.user.name || "Lecturer";
+          document.getElementById("userName").textContent     = name;
+          document.getElementById("userRole").textContent     = data.user.role || "Lecturer";
+          document.getElementById("userInitials").textContent = name.split(" ").map((w) => w[0]).join("").slice(0,2).toUpperCase();
+        }
+      } catch {}
+    }
+
+    /* ── Helpers ── */
+    let toastTimer;
+    function showToast(msg, type = "success") {
+      const el = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      el.className = `toast ${type}`;
+      clearTimeout(toastTimer);
+      setTimeout(() => el.classList.add("show"), 10);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+    }
+    function logout() {
+      if (confirm("Are you sure you want to log out?")) {
+        fetch("/api/logout", { method: "POST" }).finally(() => { localStorage.clear(); window.location.href = "index.html"; });
+      }
+    }
+    function toggleTheme() {
+      const n = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = n;
+      localStorage.setItem("theme", n);
+    }
+  </script>
+</body>
+</html>

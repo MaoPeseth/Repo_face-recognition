@@ -1,0 +1,78 @@
+services:
+
+  # ── PostgreSQL Database ──────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: facetrack_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-face_recognition}
+      TZ: Asia/Phnom_Penh
+      PGTZ: Asia/Phnom_Penh
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis Stack (HNSW Vector Search) ────────────────────
+  redis:
+    image: redis/redis-stack-server:latest
+    container_name: facetrack_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Flask API ────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Back end/Dockerfile.cloud
+    container_name: facetrack_api
+    restart: always
+    ports:
+      - "5000:8080"
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-production}
+      FLASK_APP: app.py
+      SECRET_KEY: ${SECRET_KEY:-change-this-secret}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-face_recognition}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-0.40}
+      LATE_GRACE_MINUTES: ${LATE_GRACE_MINUTES:-15}
+      DEFAULT_LECTURER_PASS: ${DEFAULT_LECTURER_PASS:-lecturer123}
+      DEFAULT_HEADER_PASS: ${DEFAULT_HEADER_PASS:-header123}
+      DEFAULT_LECTURER2_PASS: ${DEFAULT_LECTURER2_PASS:-lecturer2_123}
+      GOOGLE_CLOUD_LOGGING: "false"
+      FRONTEND_PATH: /frontend
+      TZ: Asia/Phnom_Penh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "flask db upgrade &&
+             python -m flask run --host=0.0.0.0 --port=8080"
+
+volumes:
+  postgres_data:
+  redis_data:

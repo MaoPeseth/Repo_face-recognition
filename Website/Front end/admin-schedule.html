@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Schedule Setup — FaceTrack Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+  <style>
+    :root {
+      --bg:#080c14; --surface:#0d1422; --surface2:#121929; --surface3:#172135;
+      --border:#1e2d47; --border2:#243454;
+      --accent:#00d4ff; --accent-dim:rgba(0,212,255,.10); --accent-glow:rgba(0,212,255,.20);
+      --green:#00e676; --green-dim:rgba(0,230,118,.10);
+      --yellow:#ffd740; --red:#ff5252; --red-dim:rgba(255,82,82,.10);
+      --text:#e8f0fe; --text2:#8ba3c7; --text3:#4d6a8f;
+      --font:'Outfit',sans-serif; --mono:'JetBrains Mono',monospace;
+      --r:12px;
+    }
+    [data-theme="light"] {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f6f8fa;
+      --surface3:   #eaecef;
+      --border:     #d0d7de;
+      --border2:    #b0b7c0;
+      --text:       #1a1a2e;
+      --text2:      #424a54;
+      --text3:      #656d76;
+      --accent:     #0969da;
+      --accent-dim: rgba(9,105,218,.10);
+      --accent-glow:rgba(9,105,218,.20);
+      --green-dim:  rgba(0,150,80,.12);
+      --yellow-dim: rgba(180,120,0,.12);
+      --red-dim:    rgba(185,40,40,.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100%}
+
+    /* ── TOP BAR ── */
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 28px;
+      background:var(--surface);border-bottom:1px solid var(--border);
+      position:sticky;top:0;z-index:50;
+    }
+    .topbar-left{display:flex;align-items:center;gap:14px}
+    .logo{font-size:16px;font-weight:700}
+    .logo span{color:var(--accent)}
+    .page-title{font-size:14px;color:var(--text2);font-weight:500}
+    .back-btn{
+      display:flex;align-items:center;gap:6px;
+      padding:7px 14px;border-radius:8px;
+      background:var(--surface2);border:1px solid var(--border);
+      color:var(--text2);font-family:var(--font);font-size:12px;font-weight:500;
+      cursor:pointer;text-decoration:none;transition:all .15s;
+    }
+    .back-btn:hover{border-color:var(--border2);color:var(--text)}
+
+    /* ── TABS ── */
+    .tabs{
+      display:flex;gap:4px;
+      padding:16px 28px 0;
+      border-bottom:1px solid var(--border);
+      background:var(--surface);
+    }
+    .tab{
+      padding:10px 20px;border-radius:8px 8px 0 0;
+      background:transparent;border:1px solid transparent;border-bottom:none;
+      color:var(--text3);font-family:var(--font);font-size:13px;font-weight:600;
+      cursor:pointer;transition:all .15s;
+    }
+    .tab:hover{color:var(--text2);background:var(--surface2)}
+    .tab.active{
+      background:var(--bg);border-color:var(--border);border-bottom-color:var(--bg);
+      color:var(--accent);margin-bottom:-1px;
+    }
+
+    /* ── CONTENT ── */
+    .content{max-width:1100px;margin:0 auto;padding:28px}
+    .panel{display:none}
+    .panel.active{display:block}
+
+    /* ── FORM CARD ── */
+    .form-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+      padding:24px;margin-bottom:24px;
+    }
+    .form-card h3{font-size:14px;font-weight:700;margin-bottom:18px;color:var(--text)}
+    .form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}
+    .field label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+    .field input,.field select{
+      background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+      color:var(--text);font-family:var(--font);font-size:13px;
+      padding:9px 12px;outline:none;transition:border-color .2s;
+      -webkit-appearance:none;appearance:none;
+    }
+    .field input::placeholder{color:var(--text3)}
+    .field input:focus,.field select:focus{border-color:var(--accent)}
+    .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234d6a8f' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+    .field select option{background:var(--surface2)}
+
+    .btn{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:9px 20px;border-radius:8px;border:none;
+      font-family:var(--font);font-size:13px;font-weight:600;
+      cursor:pointer;transition:all .15s;
+    }
+    .btn-primary{background:var(--accent);color:#000}
+    .btn-primary:hover{background:#00b8e0}
+    .btn-danger{background:var(--red-dim);border:1px solid rgba(255,82,82,.25);color:var(--red)}
+    .btn-danger:hover{background:rgba(255,82,82,.2)}
+    .btn-sm{padding:5px 12px;font-size:11px}
+
+    /* ── TABLE ── */
+    .table-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+      overflow:hidden;
+    }
+    .table-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 20px;border-bottom:1px solid var(--border);
+    }
+    .table-title{font-size:13px;font-weight:700;color:var(--text)}
+    .count-badge{
+      background:var(--surface2);border:1px solid var(--border);
+      border-radius:20px;padding:3px 10px;
+      font-family:var(--mono);font-size:11px;color:var(--text3);
+    }
+    table{width:100%;border-collapse:collapse}
+    th{
+      padding:10px 16px;text-align:left;
+      font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+      color:var(--text3);background:var(--surface2);
+      border-bottom:1px solid var(--border);
+    }
+    td{
+      padding:12px 16px;font-size:13px;color:var(--text2);
+      border-bottom:1px solid var(--border);vertical-align:middle;
+    }
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .mono{font-family:var(--mono);font-size:11px;color:var(--text3)}
+    .badge{
+      display:inline-flex;align-items:center;
+      padding:3px 8px;border-radius:6px;
+      font-family:var(--mono);font-size:10px;font-weight:500;
+    }
+    .badge-blue{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,212,255,.2)}
+    .badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+    .badge-yellow{background:rgba(255,215,64,.08);color:var(--yellow);border:1px solid rgba(255,215,64,.2)}
+
+    .empty-row td{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+
+    /* ── TOAST ── */
+    .toast{
+      position:fixed;bottom:24px;right:24px;
+      background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:12px 18px;font-size:13px;
+      box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:999;
+      transform:translateY(12px);opacity:0;transition:all .3s ease;pointer-events:none;
+    }
+    .toast.show{transform:translateY(0);opacity:1}
+    .toast.success{border-color:rgba(0,230,118,.3);color:var(--green)}
+    .toast.error{border-color:rgba(255,82,82,.3);color:var(--red)}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:640px){
+      .topbar,.tabs,.content{padding-left:16px;padding-right:16px}
+      .form-row{flex-direction:column}
+      .field{min-width:unset}
+      table{font-size:12px}
+      th,td{padding:8px 10px}
+    }
+    .topbar-right{display:flex;align-items:center;gap:10px}
+    .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+    .theme-btn:hover{color:var(--text);background:var(--surface3)}
+    .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+    .icon-sun{display:none}.icon-moon{display:block}
+    [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Face<span>Track</span></div>
+    <div class="page-title">/ Schedule Setup</div>
+  </div>
+  <a class="back-btn" href="classes.html">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    Back to Classes
+  </a>
+  <div class="topbar-right">
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('rooms',this)">Rooms</button>
+  <button class="tab" onclick="switchTab('subjects',this)">Subjects</button>
+  <button class="tab" onclick="switchTab('schedules',this)">Schedules</button>
+</div>
+
+<div class="content">
+
+  <!-- ══════════════════ ROOMS ══════════════════ -->
+  <div class="panel active" id="panel-rooms">
+    <div class="form-card">
+      <h3>Add Room</h3>
+      <div class="form-row">
+        <div class="field">
+          <label>Room Name</label>
+          <input type="text" id="r_name" placeholder="e.g. 207"/>
+        </div>
+        <div class="field" style="flex:2">
+          <label>RTSP URL</label>
+          <input type="text" id="r_rtsp" placeholder="rtsp://192.168.1.10:554/stream"/>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addRoom()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Room
+      </button>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">Rooms</div>
+        <div class="count-badge" id="rooms-count">0 rooms</div>
+      </div>
+      <table>
+        <thead><tr><th>Room</th><th>RTSP URL</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rooms-tbody"><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SUBJECTS ══════════════════ -->
+  <div class="panel" id="panel-subjects">
+    <div class="form-card">
+      <h3>Add Subject</h3>
+      <div class="form-row">
+        <div class="field">
+          <label>Subject Code</label>
+          <input type="text" id="s_code" placeholder="e.g. CS301"/>
+        </div>
+        <div class="field" style="flex:2">
+          <label>Subject Name</label>
+          <input type="text" id="s_name" placeholder="e.g. Data Communication"/>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addSubject()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Subject
+      </button>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">Subjects</div>
+        <div class="count-badge" id="subjects-count">0 subjects</div>
+      </div>
+      <table>
+        <thead><tr><th>Code</th><th>Name</th><th></th></tr></thead>
+        <tbody id="subjects-tbody"><tr class="empty-row"><td colspan="3">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SCHEDULES ══════════════════ -->
+  <div class="panel" id="panel-schedules">
+    <div class="form-card">
+      <h3>Add Schedule</h3>
+      <div class="form-row">
+        <div class="field">
+          <label>Room</label>
+          <select id="sch_room"><option value="">Select room…</option></select>
+        </div>
+        <div class="field">
+          <label>Subject</label>
+          <select id="sch_subject"><option value="">Select subject…</option></select>
+        </div>
+        <div class="field">
+          <label>Day</label>
+          <select id="sch_day">
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Year</label>
+          <select id="sch_year">
+            <option value="1">Year 1</option><option value="2">Year 2</option>
+            <option value="3">Year 3</option><option value="4">Year 4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Section</label>
+          <select id="sch_section">
+            <option>A</option><option>B</option><option>C</option>
+            <option>D</option><option>E</option><option>F</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" id="sch_start" value="07:00"/>
+        </div>
+        <div class="field">
+          <label>End Time</label>
+          <input type="time" id="sch_end" value="09:00"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Semester</label>
+          <select id="sch_semester">
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Academic Year</label>
+          <input type="text" id="sch_ayear" value="2025-2026"/>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addSchedule()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Schedule
+      </button>
+    </div>
+
+    <!-- Filter bar -->
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <select id="filter_day" onchange="loadSchedules()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:var(--font);font-size:12px;padding:7px 12px;outline:none">
+        <option value="">All Days</option>
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+      </select>
+      <select id="filter_year" onchange="loadSchedules()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:var(--font);font-size:12px;padding:7px 12px;outline:none">
+        <option value="">All Years</option>
+        <option value="1">Year 1</option><option value="2">Year 2</option>
+        <option value="3">Year 3</option><option value="4">Year 4</option>
+      </select>
+      <select id="filter_section" onchange="loadSchedules()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:var(--font);font-size:12px;padding:7px 12px;outline:none">
+        <option value="">All Sections</option>
+        <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option>
+      </select>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">Schedules</div>
+        <div class="count-badge" id="schedules-count">0 schedules</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th><th>Time</th><th>Room</th>
+            <th>Subject</th><th>Class</th><th>Semester</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="schedules-tbody"><tr class="empty-row"><td colspan="7">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'schedules') { loadRoomsIntoSelect(); loadSubjectsIntoSelect(); loadSchedules(); }
+  if (name === 'rooms')    loadRooms();
+  if (name === 'subjects') loadSubjects();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let _tt;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + type;
+  clearTimeout(_tt);
+  setTimeout(() => el.classList.add('show'), 10);
+  _tt = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ── API helpers ────────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ROOMS
+// ══════════════════════════════════════════════════════════════════════
+async function loadRooms() {
+  const data = await api('GET', '/api/rooms');
+  const tbody = document.getElementById('rooms-tbody');
+  const rooms = data.rooms || [];
+  document.getElementById('rooms-count').textContent = `${rooms.length} room${rooms.length !== 1 ? 's' : ''}`;
+
+  if (!rooms.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No rooms yet — add one above</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rooms.map(r => `
+    <tr>
+      <td><strong>${r.room_name}</strong></td>
+      <td class="mono">${r.rtsp_url}</td>
+      <td>${r.is_active
+        ? '<span class="badge badge-green">Active</span>'
+        : '<span class="badge" style="background:var(--surface2);color:var(--text3);border:1px solid var(--border)">Inactive</span>'}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteRoom(${r.id},'${r.room_name}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function addRoom() {
+  const name = document.getElementById('r_name').value.trim();
+  const rtsp = document.getElementById('r_rtsp').value.trim();
+  if (!name || !rtsp) { toast('Room name and RTSP URL are required', 'error'); return; }
+
+  const data = await api('POST', '/api/rooms', { room_name: name, rtsp_url: rtsp });
+  if (data.success) {
+    toast(`Room "${name}" added`);
+    document.getElementById('r_name').value = '';
+    document.getElementById('r_rtsp').value = '';
+    loadRooms();
+  } else {
+    toast(data.message || 'Failed to add room', 'error');
+  }
+}
+
+async function deleteRoom(id, name) {
+  if (!confirm(`Delete room "${name}"? This cannot be undone.`)) return;
+  const data = await api('DELETE', `/api/rooms/${id}`);
+  if (data.success) { toast(`Room "${name}" deleted`); loadRooms(); }
+  else toast(data.message || 'Delete failed', 'error');
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// SUBJECTS
+// ══════════════════════════════════════════════════════════════════════
+async function loadSubjects() {
+  const data = await api('GET', '/api/subjects');
+  const tbody = document.getElementById('subjects-tbody');
+  const subjects = data.subjects || [];
+  document.getElementById('subjects-count').textContent = `${subjects.length} subject${subjects.length !== 1 ? 's' : ''}`;
+
+  if (!subjects.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="3">No subjects yet — add one above</td></tr>';
+    return;
+  }
+  tbody.innerHTML = subjects.map(s => `
+    <tr>
+      <td><span class="badge badge-blue">${s.subject_code}</span></td>
+      <td>${s.subject_name}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteSubject(${s.id},'${s.subject_code}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function addSubject() {
+  const code = document.getElementById('s_code').value.trim();
+  const name = document.getElementById('s_name').value.trim();
+  if (!code || !name) { toast('Code and name are required', 'error'); return; }
+
+  const data = await api('POST', '/api/subjects', { subject_code: code, subject_name: name });
+  if (data.success) {
+    toast(`Subject "${code}" added`);
+    document.getElementById('s_code').value = '';
+    document.getElementById('s_name').value = '';
+    loadSubjects();
+  } else {
+    toast(data.message || 'Failed to add subject', 'error');
+  }
+}
+
+async function deleteSubject(id, code) {
+  if (!confirm(`Delete subject "${code}"?`)) return;
+  const data = await api('DELETE', `/api/subjects/${id}`);
+  if (data.success) { toast(`Subject "${code}" deleted`); loadSubjects(); }
+  else toast(data.message || 'Delete failed', 'error');
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// SCHEDULES
+// ══════════════════════════════════════════════════════════════════════
+async function loadRoomsIntoSelect() {
+  const data = await api('GET', '/api/rooms');
+  const sel = document.getElementById('sch_room');
+  const rooms = data.rooms || [];
+  sel.innerHTML = '<option value="">Select room…</option>' +
+    rooms.map(r => `<option value="${r.id}">${r.room_name}</option>`).join('');
+}
+
+async function loadSubjectsIntoSelect() {
+  const data = await api('GET', '/api/subjects');
+  const sel = document.getElementById('sch_subject');
+  const subjects = data.subjects || [];
+  sel.innerHTML = '<option value="">Select subject…</option>' +
+    subjects.map(s => `<option value="${s.id}">[${s.subject_code}] ${s.subject_name}</option>`).join('');
+}
+
+async function loadSchedules() {
+  const day     = document.getElementById('filter_day').value;
+  const year    = document.getElementById('filter_year').value;
+  const section = document.getElementById('filter_section').value;
+
+  let url = '/api/schedules?';
+  if (day)     url += `day=${day}&`;
+  if (year)    url += `year=${year}&`;
+  if (section) url += `section=${section}&`;
+
+  const data = await api('GET', url);
+  const tbody = document.getElementById('schedules-tbody');
+  const schedules = data.schedules || [];
+  document.getElementById('schedules-count').textContent = `${schedules.length} schedule${schedules.length !== 1 ? 's' : ''}`;
+
+  if (!schedules.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No schedules yet — add one above</td></tr>';
+    return;
+  }
+
+  const dayColors = {
+    Monday:'badge-blue', Tuesday:'badge-blue', Wednesday:'badge-green',
+    Thursday:'badge-green', Friday:'badge-yellow', Saturday:'badge-yellow', Sunday:'badge-yellow'
+  };
+
+  tbody.innerHTML = schedules.map(s => `
+    <tr>
+      <td><span class="badge ${dayColors[s.day_of_week] || 'badge-blue'}">${s.day_of_week}</span></td>
+      <td class="mono">${s.start_time.slice(0,5)} – ${s.end_time.slice(0,5)}</td>
+      <td><strong>${s.room_name || '—'}</strong></td>
+      <td>
+        <div style="font-weight:600;color:var(--text)">${s.subject_name || '—'}</div>
+        <div class="mono">${s.subject_code || ''}</div>
+      </td>
+      <td>
+        <span class="badge badge-blue">Y${s.year}</span>
+        <span class="badge badge-green" style="margin-left:4px">${s.section}</span>
+      </td>
+      <td class="mono">S${s.semester} · ${s.academic_year}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function addSchedule() {
+  const room_id     = document.getElementById('sch_room').value;
+  const subject_id  = document.getElementById('sch_subject').value;
+  const day_of_week = document.getElementById('sch_day').value;
+  const year        = document.getElementById('sch_year').value;
+  const section     = document.getElementById('sch_section').value;
+  const start_time  = document.getElementById('sch_start').value;
+  const end_time    = document.getElementById('sch_end').value;
+  const semester    = parseInt(document.getElementById('sch_semester').value);
+  const academic_year = document.getElementById('sch_ayear').value.trim();
+
+  if (!room_id)    { toast('Select a room', 'error'); return; }
+  if (!subject_id) { toast('Select a subject', 'error'); return; }
+
+  const data = await api('POST', '/api/schedules', {
+    room_id: parseInt(room_id),
+    subject_id: parseInt(subject_id),
+    day_of_week, year: parseInt(year), section,
+    start_time, end_time, semester, academic_year,
+  });
+
+  if (data.success) {
+    toast('Schedule added');
+    loadSchedules();
+  } else {
+    toast(data.message || 'Failed to add schedule', 'error');
+  }
+}
+
+async function deleteSchedule(id) {
+  if (!confirm(`Delete schedule #${id}?`)) return;
+  const data = await api('DELETE', `/api/schedules/${id}`);
+  if (data.success) { toast('Schedule deleted'); loadSchedules(); }
+  else toast(data.message || 'Delete failed', 'error');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadRooms();
+});
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Students — FaceTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';</script>
+<style>
+  :root {
+    --bg:         #080c14;
+    --surface:    #0d1422;
+    --card:       #121929;
+    --surface3:   #172135;
+    --border:     #1e2d47;
+    --border2:    #243454;
+    --accent:     #00d4ff;
+    --accent-dim: rgba(0,212,255,.10);
+    --accent2:    #7b61ff;
+    --success:    #00e676;
+    --warn:       #ffd740;
+    --danger:     #ff5252;
+    --text:       #e8f0fe;
+    --text2:      #8ba3c7;
+    --muted:      #4d6a8f;
+    --font:       'Outfit', sans-serif;
+    --mono:       'JetBrains Mono', monospace;
+    --r:          12px;
+    --topbar-h:   56px;
+  }
+
+  [data-theme="light"] {
+    --bg:         #f0f2f5;
+    --surface:    #ffffff;
+    --card:       #f6f8fa;
+    --surface3:   #eaecef;
+    --border:     #d0d7de;
+    --border2:    #b0b7c0;
+    --accent:     #0969da;
+    --accent-dim: rgba(9,105,218,.10);
+    --accent2:    #5b46c4;
+    --success:    #007a3d;
+    --warn:       #9a6700;
+    --danger:     #c21212;
+    --text:       #1a1a2e;
+    --text2:      #424a54;
+    --muted:      #656d76;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: var(--topbar-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    gap: 12px;
+  }
+  .topbar-left  { display: flex; align-items: center; gap: 12px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .logo { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .logo span { color: var(--accent); }
+  .page-sep   { color: var(--border2); font-size: 20px; font-weight: 300; }
+  .page-title { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .back-topbtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px; font-weight: 500;
+    color: var(--text2);
+    text-decoration: none;
+    transition: all .2s;
+  }
+  .back-topbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .back-topbtn svg { width: 13px; height: 13px; }
+
+  /* ── LAYOUT — two-column split ── */
+  .app {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    min-height: 100vh;
+    padding-top: var(--topbar-h);
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .detail-pane { border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  /* ── LEFT PANE ── */
+  .search-pane {
+    grid-row: 1 / -1;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--topbar-h));
+    position: sticky;
+    top: var(--topbar-h);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .pane-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .pane-header h1 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+  }
+
+  .pane-header h1 .h1-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Search input */
+  .search-box { position: relative; }
+
+  .search-box svg.ico {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+    transition: color .2s;
+  }
+  .search-box:focus-within svg.ico { color: var(--accent); }
+
+  #searchInput {
+    width: 100%;
+    padding: 10px 40px 10px 38px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: .88rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #searchInput::placeholder { color: var(--muted); }
+  #searchInput:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  .search-clear {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    padding: 3px; border-radius: 5px;
+    display: none; align-items: center;
+    transition: color .2s;
+  }
+  .search-clear:hover { color: var(--text); }
+  .search-clear.show  { display: flex; }
+
+  /* Stats row */
+  .stats-row {
+    display: flex; gap: 8px;
+    margin-top: 10px;
+  }
+  .stat-chip {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: .72rem;
+    color: var(--muted);
+  }
+  .stat-chip strong { color: var(--text); font-weight: 600; }
+  .stat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Student list */
+  .student-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .student-list::-webkit-scrollbar { width: 4px; }
+  .student-list::-webkit-scrollbar-track { background: transparent; }
+  .student-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+    position: relative;
+  }
+  .list-item:hover  { background: var(--card); }
+  .list-item.active { background: var(--accent-dim); }
+  .list-item.active::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--accent);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .list-avatar {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .85rem; color: #fff;
+  }
+  .list-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .list-info { flex: 1; min-width: 0; }
+
+  .list-name {
+    font-weight: 500; font-size: .88rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .list-name mark { background: none; color: var(--accent); font-weight: 700; }
+
+  .list-meta {
+    font-size: .73rem; color: var(--muted); margin-top: 2px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .face-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .face-dot.yes { background: var(--success); }
+  .face-dot.no  { background: var(--muted); }
+  .stat-dot-accent  { background: var(--accent); }
+  .stat-dot-success { background: var(--success); }
+
+  .list-empty {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: .88rem;
+  }
+
+  .spinner {
+    display: none;
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 24px auto;
+  }
+  .spinner.show { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RIGHT PANE — detail view ── */
+  .detail-pane {
+    padding: 28px 32px 60px;
+    overflow-y: auto;
+    min-height: calc(100vh - var(--topbar-h));
+  }
+
+  /* Empty state */
+  .detail-empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--muted);
+    text-align: center;
+    padding: 60px 24px;
+    animation: fadeIn .4s ease;
+  }
+  .detail-empty-icon {
+    width: 72px; height: 72px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+  }
+  .detail-empty h3 { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .detail-empty p  { font-size: .84rem; max-width: 240px; line-height: 1.6; }
+
+  /* Detail content */
+  .detail-content { display: none; animation: fadeIn .35s ease; }
+  .detail-content.show { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Profile hero */
+  .profile-hero {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+
+  .hero-banner {
+    height: 100px;
+    background: linear-gradient(135deg, var(--surface3) 0%, var(--card) 100%);
+    position: relative; overflow: hidden;
+  }
+  [data-theme="dark"] .hero-banner {
+    background: linear-gradient(135deg, #0e1f3a 0%, #141b3a 50%, #080f1e 100%);
+  }
+  [data-theme="light"] .hero-banner {
+    background: linear-gradient(135deg, #dbe7f8 0%, #e4edf9 50%, #eaf1fb 100%);
+  }
+  .hero-banner::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%2300d4ff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .hero-body { padding: 0 24px 24px; }
+
+  .hero-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: -34px;
+    margin-bottom: 14px;
+    gap: 12px;
+    position: relative;
+  }
+
+  .hero-avatar {
+    width: 68px; height: 68px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 3px solid var(--surface);
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.5rem; color: #fff;
+  }
+  .hero-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .hero-actions { display: flex; gap: 8px; padding-bottom: 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: .81rem; font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    transition: all .2s;
+    text-decoration: none;
+  }
+  .btn-edit {
+    background: var(--accent-dim);
+    border-color: rgba(0,212,255,.25);
+    color: var(--accent);
+  }
+  .btn-edit:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  .btn-delete {
+    background: rgba(255,82,82,.08);
+    border-color: rgba(255,82,82,.25);
+    color: var(--danger);
+  }
+  .btn-delete:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  .btn-save {
+    background: var(--success);
+    border-color: var(--success);
+    color: #000;
+  }
+  .btn-save:hover { opacity: .88; }
+
+  .btn-cancel { background: transparent; color: var(--muted); }
+  .btn-cancel:hover { color: var(--text); border-color: var(--muted); }
+
+  .hero-name    { font-size: 1.45rem; font-weight: 800; letter-spacing: -.01em; margin-bottom: 3px; }
+  .hero-name-kh { font-size: .88rem; color: var(--muted); font-style: italic; margin-bottom: 3px; }
+  .hero-id      { font-size: .75rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; }
+
+  .created-tag {
+    font-size: .72rem; color: var(--muted);
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 4px;
+  }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: .7rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Info grid ── */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    transition: border-color .2s, transform .18s;
+  }
+  .info-card:hover { border-color: var(--accent-dim); transform: translateY(-2px); }
+
+  .info-card-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: .68rem; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .info-card-value { font-size: .92rem; font-weight: 500; color: var(--text); word-break: break-all; }
+
+  .info-card-value input,
+  .info-card-value select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: .9rem;
+    padding: 6px 10px;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  /* ── Face row ── */
+  .face-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .face-row-label {
+    display: flex; align-items: center; gap: 10px;
+    font-size: .86rem; color: var(--text2);
+  }
+  .face-pill {
+    font-size: .73rem; font-weight: 700;
+    padding: 4px 11px; border-radius: 999px;
+  }
+  .face-pill.yes {
+    background: rgba(0,230,118,.12);
+    border: 1px solid rgba(0,230,118,.3);
+    color: var(--success);
+  }
+  .face-pill.no {
+    background: rgba(255,82,82,.08);
+    border: 1px solid rgba(255,82,82,.2);
+    color: var(--danger);
+  }
+  .face-row-right { display: flex; align-items: center; gap: 10px; }
+  .btn-face {
+    background: rgba(0,230,118,.08);
+    border-color: rgba(0,230,118,.25);
+    color: var(--success);
+    font-size: .78rem;
+  }
+  .btn-face:hover { background: var(--success); border-color: var(--success); color: #000; }
+
+  /* ── Photo section ── */
+  .photo-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 18px;
+    margin-bottom: 18px;
+  }
+  .photo-thumb {
+    width: 72px; height: 72px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+  }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-info h4 { font-size: .88rem; font-weight: 700; margin-bottom: 4px; }
+  .photo-info p  { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+  .photo-change-btn {
+    margin-top: 8px;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: .74rem; color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .photo-change-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-change-input { display: none; }
+  .photo-change-btn.hidden { display: none; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r);
+    padding: 28px;
+    max-width: 380px; width: 100%;
+    animation: popIn .25s ease;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform: scale(.94); }
+    to   { opacity:1; transform: scale(1); }
+  }
+  .modal-icon {
+    width: 46px; height: 46px;
+    background: rgba(255,82,82,.12);
+    border: 1.5px solid rgba(255,82,82,.25);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--danger);
+    margin-bottom: 14px;
+  }
+  .modal h3 { font-size: 1rem; font-weight: 800; margin-bottom: 8px; }
+  .modal p  { font-size: .86rem; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions .btn { flex: 1; justify-content: center; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: .84rem;
+    box-shadow: 0 12px 32px rgba(0,0,0,.3);
+    z-index: 300;
+    transform: translateY(20px); opacity: 0;
+    transition: all .3s ease;
+    pointer-events: none;
+    max-width: 300px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(0,230,118,.4); }
+  .toast.error   { border-color: rgba(255,82,82,.4); }
+  .toast-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .toast.success .toast-dot { background: var(--success); }
+  .toast.error   .toast-dot { background: var(--danger); }
+
+  /* scrollbar */
+  .detail-pane::-webkit-scrollbar { width: 4px; }
+  .detail-pane::-webkit-scrollbar-track { background: transparent; }
+  .detail-pane::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* theme toggle */
+  .theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s;flex-shrink:0}
+  .theme-btn:hover{color:var(--text);background:var(--surface3)}
+  .theme-btn svg{width:16px;height:16px;flex-shrink:0}
+  .icon-sun{display:none}.icon-moon{display:block}
+  [data-theme="light"] .icon-sun{display:block}[data-theme="light"] .icon-moon{display:none}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Face<span>Track</span></div>
+    <span class="page-sep">/</span>
+    <span class="page-title">students</span>
+  </div>
+  <div class="topbar-right">
+    <a class="back-topbtn" href="dashboard.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Dashboard
+    </a>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="app">
+
+  <!-- LEFT: Search + List -->
+  <aside class="search-pane">
+    <div class="pane-header">
+      <h1>
+        <span class="h1-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </span>
+        Student Directory
+      </h1>
+
+      <div class="search-box">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search name or ID…" autocomplete="off" spellcheck="false"/>
+        <button class="search-clear" id="clearBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-chip">
+          <span class="stat-dot stat-dot-accent"></span>
+          Total <strong id="statTotal">—</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-dot stat-dot-success"></span>
+          Face <strong id="statFace">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="spinner" id="listSpinner"></div>
+    <div class="student-list" id="studentList"></div>
+  </aside>
+
+  <!-- RIGHT: Detail pane -->
+  <main class="detail-pane">
+
+    <!-- Empty state -->
+    <div class="detail-empty" id="detailEmpty">
+      <div class="detail-empty-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+      <h3>Select a student</h3>
+      <p>Click any student in the list to see their full profile here.</p>
+    </div>
+
+    <!-- Detail content -->
+    <div class="detail-content" id="detailContent">
+
+      <!-- Hero card -->
+      <div class="profile-hero">
+        <div class="hero-banner"></div>
+        <div class="hero-body">
+          <div class="hero-top">
+            <div class="hero-avatar" id="heroAvatar"></div>
+            <div class="hero-actions" id="heroActions">
+              <button class="btn btn-edit" id="btnEdit" onclick="startEdit()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Edit
+              </button>
+              <button class="btn btn-delete" id="btnDelete" onclick="confirmDelete()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-name"    id="heroName"></div>
+          <div class="hero-name-kh" id="heroNameKh"></div>
+          <div class="hero-id"      id="heroId"></div>
+          <div class="created-tag"  id="heroCreated">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            <span id="heroCreatedText"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo section -->
+      <div class="section-title">Profile Photo</div>
+      <div class="photo-section" id="photoSection">
+        <div class="photo-thumb" id="photoThumb"></div>
+        <div class="photo-info">
+          <h4 id="photoLabel">No photo uploaded</h4>
+          <p id="photoSub">Upload a profile photo to help identify this student.</p>
+          <label class="photo-change-btn hidden" id="photoChangeLbl">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Change photo
+            <input type="file" class="photo-change-input" id="photoChangeInput" accept="image/*"/>
+          </label>
+        </div>
+      </div>
+
+      <!-- Info grid -->
+      <div class="section-title">Student Information</div>
+      <div class="info-grid" id="infoGrid"></div>
+
+      <!-- Face registration -->
+      <div class="section-title">Face Recognition</div>
+      <div class="face-row">
+        <div class="face-row-label">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 12h.01M15 12h.01M8 8h.01M16 8h.01M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z"/>
+            <path d="M9 16s1 2 3 2 3-2 3-2"/>
+          </svg>
+          Face embedding stored in Redis
+        </div>
+        <div class="face-row-right">
+          <span class="face-pill" id="facePill"></span>
+          <a class="btn btn-face" id="faceRegBtn" href="#"></a>
+        </div>
+      </div>
+
+    </div><!-- /detail-content -->
+  </main>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+      </svg>
+    </div>
+    <h3>Delete Student</h3>
+    <p id="deleteModalText">Are you sure you want to delete this student? This will remove all their data including face embeddings. This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-delete" id="btnConfirmDelete" onclick="executeDelete()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+        </svg>
+        Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-dot"></span>
+  <span id="toastText"></span>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════ */
+let allStudents   = [];
+let filtered      = [];
+let activeId      = null;
+let editMode      = false;
+let pendingDelete = null;
+let searchQuery   = '';
+
+/* ════════════════════════════════════════════════════
+   API CALLS — all field names match Student model
+════════════════════════════════════════════════════ */
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function loadStudents() {
+  document.getElementById('listSpinner').classList.add('show');
+  try {
+    const data = await apiFetch('/api/students?per_page=200');
+    allStudents = data.students || [];
+    updateStats();
+    renderList(allStudents);
+  } catch (e) {
+    showToast('Failed to load students: ' + e.message, 'error');
+  } finally {
+    document.getElementById('listSpinner').classList.remove('show');
+  }
+}
+
+async function updateStudent(student_id, payload) {
+  const fd = new FormData();
+  Object.entries(payload).forEach(([k, v]) => {
+    if (v !== null && v !== undefined) fd.append(k, v);
+  });
+  const res = await fetch(`/api/students/${student_id}`, { method: 'PATCH', body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+    throw new Error(err.message || 'Update failed');
+  }
+  return res.json();
+}
+
+async function deleteStudent(student_id) {
+  return apiFetch(`/api/students/${student_id}`, { method: 'DELETE' });
+}
+
+/* ════════════════════════════════════════════════════
+   STATS
+════════════════════════════════════════════════════ */
+function updateStats() {
+  document.getElementById('statTotal').textContent = allStudents.length;
+  const faceCount = allStudents.filter(s => s.face_registered === true).length;
+  document.getElementById('statFace').textContent = faceCount || '—';
+}
+
+/* ════════════════════════════════════════════════════
+   RENDER LIST
+════════════════════════════════════════════════════ */
+function renderList(students) {
+  const container = document.getElementById('studentList');
+  if (students.length === 0) {
+    container.innerHTML = `<div class="list-empty">No students found</div>`;
+    return;
+  }
+
+  container.innerHTML = students.map(s => {
+    const name = highlight(s.name_en || '', searchQuery);
+    const id   = highlight(s.student_id || '', searchQuery);
+    const hasPic = s.picture && s.picture !== 'null';
+    const avatarContent = hasPic
+      ? `<img src="${s.picture}" alt="${s.name_en}" onerror="this.parentElement.textContent='${initials(s.name_en)}'">`
+      : initials(s.name_en);
+
+    return `
+      <div class="list-item ${s.student_id === activeId ? 'active' : ''}"
+           data-id="${s.student_id}"
+           onclick="selectStudent('${s.student_id}')">
+        <div class="list-avatar">${avatarContent}</div>
+        <div class="list-info">
+          <div class="list-name">${name}</div>
+          <div class="list-meta">
+            <span class="face-dot ${s.face_registered ? 'yes' : 'no'}"></span>
+            ID: ${id}
+            ${s.year ? `&nbsp;·&nbsp; Year ${s.year}` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════
+   SEARCH
+════════════════════════════════════════════════════ */
+document.getElementById('searchInput').addEventListener('input', function() {
+  searchQuery = this.value.trim();
+  const clearBtn = document.getElementById('clearBtn');
+  clearBtn.classList.toggle('show', searchQuery.length > 0);
+
+  if (!searchQuery) {
+    filtered = allStudents;
+  } else {
+    const lq = searchQuery.toLowerCase();
+    filtered = allStudents.filter(s =>
+      (s.name_en  || '').toLowerCase().includes(lq) ||
+      (s.name_kh  || '').includes(searchQuery) ||
+      (s.student_id || '').toLowerCase().includes(lq) ||
+      (s.contact  || '').toLowerCase().includes(lq)
+    );
+  }
+  renderList(filtered);
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('searchInput').value = '';
+  searchQuery = '';
+  document.getElementById('clearBtn').classList.remove('show');
+  filtered = allStudents;
+  renderList(filtered);
+  document.getElementById('searchInput').focus();
+});
+
+/* ════════════════════════════════════════════════════
+   SELECT STUDENT → show detail
+════════════════════════════════════════════════════ */
+function selectStudent(id) {
+  if (editMode) cancelEdit();
+  activeId = id;
+
+  document.querySelectorAll('.list-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+
+  const s = allStudents.find(x => x.student_id === id);
+  if (!s) return;
+  renderDetail(s);
+}
+
+function renderDetail(s) {
+  document.getElementById('detailEmpty').style.display   = 'none';
+  const content = document.getElementById('detailContent');
+  content.classList.remove('show');
+  void content.offsetWidth;
+  content.classList.add('show');
+
+  const hasPic = s.picture && s.picture !== 'null';
+  const heroAv = document.getElementById('heroAvatar');
+  if (hasPic) {
+    heroAv.innerHTML = `<img src="${s.picture}" alt="${s.name_en}" onerror="this.parentElement.textContent='${initials(s.name_en)}'">`;
+  } else {
+    heroAv.textContent = initials(s.name_en);
+  }
+
+  document.getElementById('heroName').textContent    = s.name_en || '—';
+  document.getElementById('heroNameKh').textContent  = s.name_kh || '';
+  document.getElementById('heroId').textContent      = 'ID: ' + (s.student_id || '—');
+  document.getElementById('heroCreatedText').textContent =
+    s.created_at ? 'Registered ' + formatDate(s.created_at) : '';
+
+  const thumb = document.getElementById('photoThumb');
+  if (hasPic) {
+    thumb.innerHTML = `<img src="${s.picture}" alt="Profile photo">`;
+    document.getElementById('photoLabel').textContent = 'Profile photo uploaded';
+    document.getElementById('photoSub').textContent   = s.picture.split('/').pop();
+  } else {
+    thumb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <circle cx="8.5" cy="8.5" r="1.5"/>
+      <path d="M21 15l-5-5L5 21"/>
+    </svg>`;
+    document.getElementById('photoLabel').textContent = 'No photo uploaded';
+    document.getElementById('photoSub').textContent   = 'Upload a photo to help identify this student.';
+  }
+  document.getElementById('photoChangeLbl').classList.add('hidden');
+
+  const fields = [
+    { icon: idSvg(),    label: 'Student ID', key: 'student_id', value: s.student_id,  editable: false },
+    { icon: yearSvg(),  label: 'Year',       key: 'year',       value: s.year ? `Year ${s.year}` : '—', rawValue: s.year, editable: true, type: 'number' },
+    { icon: mailSvg(),  label: 'Contact',    key: 'contact',    value: s.contact || '—',  editable: true, type: 'text' },
+    { icon: flagSvg(),  label: 'Khmer Name', key: 'name_kh',   value: s.name_kh || '—',  editable: true, type: 'text' },
+  ];
+
+  document.getElementById('infoGrid').innerHTML = fields.map(f => `
+    <div class="info-card">
+      <div class="info-card-label">${f.icon}${f.label}</div>
+      <div class="info-card-value" id="field-${f.key}">${f.value}</div>
+    </div>
+  `).join('');
+
+  const fp = document.getElementById('facePill');
+  fp.textContent = s.face_registered ? '✓ Registered' : '✗ Not registered';
+  fp.className   = 'face-pill ' + (s.face_registered ? 'yes' : 'no');
+
+  const faceBtn = document.getElementById('faceRegBtn');
+  faceBtn.textContent = s.face_registered ? 'Re-register Face' : 'Register Face';
+  faceBtn.href = `register.html?mode=${s.face_registered ? 'update' : 'register'}&student_id=${encodeURIComponent(s.student_id)}`;
+}
+
+/* ════════════════════════════════════════════════════
+   EDIT MODE
+════════════════════════════════════════════════════ */
+function startEdit() {
+  if (!activeId) return;
+  editMode = true;
+
+  const s = allStudents.find(x => x.student_id === activeId);
+  if (!s) return;
+
+  document.getElementById('heroActions').innerHTML = `
+    <button class="btn btn-save" onclick="saveEdit()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      Save
+    </button>
+    <button class="btn btn-cancel" onclick="cancelEdit()">Cancel</button>
+  `;
+
+  document.getElementById('heroName').innerHTML =
+    `<input id="edit-name_en" value="${s.name_en || ''}" placeholder="English name" style="background:var(--card);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:var(--font);font-size:1.3rem;font-weight:800;padding:4px 10px;outline:none;width:100%;box-shadow:0 0 0 3px var(--accent-dim)">`;
+
+  document.getElementById('photoChangeLbl').classList.remove('hidden');
+  document.getElementById('photoChangeInput').onchange = handlePhotoChange;
+
+  const editableFields = [
+    { key: 'year',    value: s.year   || '', type: 'number', min: 1, max: 6, placeholder: '1-6' },
+    { key: 'contact', value: s.contact || '', type: 'text',   placeholder: 'phone or email' },
+    { key: 'name_kh', value: s.name_kh || '', type: 'text',   placeholder: 'ឈ្មោះជាភាសាខ្មែរ' },
+  ];
+
+  editableFields.forEach(f => {
+    const el = document.getElementById(`field-${f.key}`);
+    if (el) {
+      const minMax = f.min ? `min="${f.min}" max="${f.max}"` : '';
+      el.innerHTML = `<input id="edit-${f.key}" type="${f.type}" value="${f.value}" placeholder="${f.placeholder}" ${minMax}>`;
+    }
+  });
+}
+
+function cancelEdit() {
+  editMode = false;
+  const s = allStudents.find(x => x.student_id === activeId);
+  if (s) renderDetail(s);
+}
+
+async function saveEdit() {
+  if (!activeId) return;
+
+  const name_en = document.getElementById('edit-name_en')?.value.trim();
+  const year    = document.getElementById('edit-year')?.value.trim();
+  const contact = document.getElementById('edit-contact')?.value.trim();
+  const name_kh = document.getElementById('edit-name_kh')?.value.trim();
+
+  if (!name_en) { showToast('English name is required', 'error'); return; }
+
+  const payload = { name_en, name_kh: name_kh || '', year: year || '', contact: contact || '' };
+
+  const photoInput = document.getElementById('photoChangeInput');
+  if (photoInput && photoInput.files[0]) {
+    payload._picture = photoInput.files[0];
+  }
+
+  try {
+    const fd = new FormData();
+    Object.entries(payload).forEach(([k, v]) => {
+      if (k === '_picture') fd.append('picture', v);
+      else fd.append(k, v);
+    });
+
+    const res  = await fetch(`/api/students/${activeId}`, { method: 'PATCH', body: fd });
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.message || 'Update failed');
+
+    const idx = allStudents.findIndex(x => x.student_id === activeId);
+    if (idx !== -1) allStudents[idx] = { ...allStudents[idx], ...data.student };
+
+    editMode = false;
+    renderDetail(allStudents[idx]);
+    renderList(searchQuery ? filtered : allStudents);
+    showToast('Student updated successfully', 'success');
+  } catch (e) {
+    showToast('Update failed: ' + e.message, 'error');
+  }
+}
+
+function handlePhotoChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url  = URL.createObjectURL(file);
+  document.getElementById('photoThumb').innerHTML  = `<img src="${url}" alt="New photo">`;
+  document.getElementById('photoLabel').textContent = file.name;
+  document.getElementById('photoSub').textContent   = (file.size / 1024).toFixed(0) + ' KB';
+  document.getElementById('heroAvatar').innerHTML   = `<img src="${url}" alt="preview">`;
+}
+
+/* ════════════════════════════════════════════════════
+   DELETE
+════════════════════════════════════════════════════ */
+function confirmDelete() {
+  if (!activeId) return;
+  const s = allStudents.find(x => x.student_id === activeId);
+  if (!s) return;
+  pendingDelete = activeId;
+  document.getElementById('deleteModalText').textContent =
+    `Are you sure you want to delete "${s.name_en}" (${s.student_id})? All data including face embeddings will be permanently removed.`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeModal() {
+  pendingDelete = null;
+  document.getElementById('deleteModal').classList.remove('open');
+}
+
+async function executeDelete() {
+  if (!pendingDelete) return;
+  const id = pendingDelete;
+  closeModal();
+
+  try {
+    const data = await deleteStudent(id);
+    if (!data.success) throw new Error(data.message);
+
+    allStudents = allStudents.filter(s => s.student_id !== id);
+    filtered    = filtered.filter(s => s.student_id !== id);
+
+    activeId = null;
+    updateStats();
+    renderList(searchQuery ? filtered : allStudents);
+
+    document.getElementById('detailContent').classList.remove('show');
+    document.getElementById('detailEmpty').style.display = 'flex';
+
+    showToast('Student deleted successfully', 'success');
+  } catch (e) {
+    showToast('Delete failed: ' + e.message, 'error');
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════════ */
+function initials(name) {
+  return (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return text.replace(re, '<mark>$1</mark>');
+}
+
+function formatDate(dt) {
+  try {
+    return new Date(dt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch { return dt; }
+}
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  el.className = `toast ${type}`;
+  clearTimeout(toastTimer);
+  setTimeout(() => el.classList.add('show'), 10);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+document.getElementById('deleteModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('deleteModal')) closeModal();
+});
+
+/* ════════════════════════════════════════════════════
+   SVG ICONS
+════════════════════════════════════════════════════ */
+function idSvg()   { return `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`; }
+function yearSvg() { return `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`; }
+function mailSvg() { return `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`; }
+function flagSvg() { return `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`; }
+
+/* ════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════ */
+loadStudents();
+
+function toggleTheme(){
+  const n=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=n;
+  localStorage.setItem('theme',n);
+}
+</script>
+</body>
+</html>
